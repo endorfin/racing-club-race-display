@@ -11,7 +11,7 @@ Ein kleines Display für den [Carrera Hybrid Racing Club](https://carrera-hybrid
 - einen Computer mit Chrome oder Edge, nur zum Aufspielen
 - für eigene Leerlaufbilder eine SD-Karte, FAT32 formatiert
 
-Die Firmware liegt unter [Releases](https://github.com/endorfin/racing-club-race-display/releases/latest): `race-display-setup.bin` zum ersten Aufspielen ab Adresse `0x0`, danach aktualisiert sich das Display über seine Seite im WLAN.
+Zum ersten Aufspielen öffnest du die [Flash-Seite](https://endorfin.github.io/racing-club-race-display/) in Chrome oder Edge. Danach bekommt das Display Updates über seine Seite im WLAN.
 
 ## Leerlaufbilder
 
