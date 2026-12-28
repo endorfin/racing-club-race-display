@@ -2,6 +2,8 @@
 
 Ein kleines Display für den [Carrera Hybrid Racing Club](https://carrera-hybrid-racing-club.de): Es zeigt an der Bahn Startaufstellung, Ampel, Rangliste, Ergebnis und Rundenzeiten. Der Racing Club steuert es per Bluetooth.
 
+![Startampel, Rangliste und Bestzeit im Querformat, Startaufstellung, gelbe Flagge, Ergebnis und Leerlauf im Hochformat](docs/screens.png)
+
 ## Was du brauchst
 
 - einen ESP32 mit 2,8"-Display (240 × 320, ST7789 oder ILI9341) und 4 MB Speicher, zum Beispiel den ESP32-2432S028R
@@ -9,7 +11,7 @@ Ein kleines Display für den [Carrera Hybrid Racing Club](https://carrera-hybrid
 - einen Computer mit Chrome oder Edge, nur zum Aufspielen
 - für eigene Leerlaufbilder eine SD-Karte, FAT32 formatiert
 
-Eine Version zum Aufspielen gibt es noch nicht, bis dahin geht es nur über „Entwickeln“.
+Die Firmware liegt unter [Releases](https://github.com/endorfin/racing-club-race-display/releases/latest): `race-display-setup.bin` zum ersten Aufspielen ab Adresse `0x0`, danach aktualisiert sich das Display über seine Seite im WLAN.
 
 ## Leerlaufbilder
 
@@ -79,7 +81,7 @@ Reißt die Verbindung ab, bleibt der letzte Stand mit dem Hinweis „getrennt“
 
 ```bash
 ./build.sh   # Firmware nach dist/, braucht arduino-cli
-./test.sh    # Protokoll prüfen und alle Bildschirme nach build/screens.png zeichnen, ohne Board, braucht SDL2 und uv
+./test.sh    # Protokoll prüfen und alle Bildschirme nach build/screens.png zeichnen (Auswahl für diese Seite: docs/screens.png), ohne Board, braucht SDL2 und uv
 uv run --no-project --with bleak tools/ble.py   # Rennen per Bluetooth zeigen und messen
 node firmware/preview.mjs   # Geräteseite ohne Gerät, http://127.0.0.1:4752/?state=wifi
 ```

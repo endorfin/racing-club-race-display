@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ./test.sh    checks the protocol and draws every screen into build/screens.png; needs SDL2, no board
+# ./test.sh    checks the protocol and draws every screen into build/screens.png and the README picture; needs SDL2, no board
 set -euo pipefail
 cd "$(dirname "$0")"
 lib=.arduino/libraries/LovyanGFX/src
@@ -22,3 +22,4 @@ c++ -std=c++17 $flags test/test.cpp firmware/race-display/src/race.cpp firmware/
 rm -f "$out"/screens/*
 "$out/test" "$out/screens"
 uv run --no-project --quiet --with pillow tools/sheet.py "$out/screens" build/screens.png
+uv run --no-project --quiet --with pillow tools/readme.py "$out/screens" docs/screens.png
