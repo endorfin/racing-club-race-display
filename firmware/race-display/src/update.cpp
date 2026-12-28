@@ -22,6 +22,7 @@
 #define FIRST_LOOK_MS (30 * 1000)
 #define LOOK_MS (24 * 60 * 60 * 1000)
 #define RETRY_MS (60 * 60 * 1000)
+#define BUSY_MS (60 * 1000)
 #define TRIES 3
 
 enum State { IDLE, LOADING, RESTARTING, FAILED };
@@ -35,6 +36,7 @@ static volatile State state;
 static bool trial;
 static volatile bool quiet = true;
 static volatile bool ready;
+static volatile bool looking;
 
 // The bootloader keeps a new version on probation until updateLoop() accepts it.
 extern "C" bool verifyRollbackLater() { return true; }
@@ -186,9 +188,22 @@ static void remember(const char *version) {
   store.end();
 }
 
-static void install() {
-  // The loop gives the memory of Bluetooth free first.
+// The loop gives the memory of Bluetooth free first, a secure connection does not fit next to it.
+static void waitForMemory() {
   for (int i = 0; i < 50 && !ready; i++) vTaskDelay(pdMS_TO_TICKS(100));
+}
+
+static bool lookAlone() {
+  ready = false;
+  looking = true;
+  waitForMemory();
+  bool looked = look();
+  looking = false;
+  return looked;
+}
+
+static void install() {
+  waitForMemory();
   // The version on offer may be a day old by now.
   look();
   if (!available[0]) {
@@ -221,8 +236,10 @@ static void work(void *unused) {
   for (;;) {
     if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(wait))) {
       install();
+    } else if (!quiet || !networkConnected()) {
+      wait = BUSY_MS;
     } else {
-      wait = quiet && networkConnected() && look() ? LOOK_MS : RETRY_MS;
+      wait = lookAlone() ? LOOK_MS : RETRY_MS;
     }
   }
 }
@@ -285,6 +302,7 @@ bool updateInstall() {
 void updateReady() { ready = true; }
 int updateProgress() { return progress; }
 bool updateBusy() { return state == LOADING || state == RESTARTING; }
+bool updateNeedsMemory() { return looking || updateBusy(); }
 
 void updateDescribe(JsonObject status) {
   static const char *const names[] = {"offered", "loading", "restarting", "failed"};

@@ -12,6 +12,7 @@
 
 #define SETUP_AFTER_MS 30000
 #define TRIAL_MS 30000
+#define RETRY_MS 15000
 #define TRIAL_FAILURES 3
 
 static String ssid;
@@ -20,6 +21,7 @@ static NetworkSaved saved;
 static uint32_t startedAt;
 static volatile bool connected;
 static volatile bool gotIp;
+static volatile uint32_t triedAt;
 static char ip[16] = "";
 static bool setupOpen;
 static bool setupOver;
@@ -61,7 +63,9 @@ static void onEvent(arduino_event_id_t event, arduino_event_info_t info) {
     if (trial.running) trial.joined = true;
   } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
     connected = false;
+    triedAt = millis();
     int reason = info.wifi_sta_disconnected.reason;
+    printf("WLAN lost: reason %d rssi %d\r\n", reason, info.wifi_sta_disconnected.rssi);
     // Leaving the old WLAN for the trial is no failure of the new one.
     bool left = reason == WIFI_REASON_AUTH_LEAVE || reason == WIFI_REASON_ASSOC_LEAVE ||
                 reason == WIFI_REASON_STA_LEAVING;
@@ -150,7 +154,7 @@ void networkBegin(const String &wantedSsid, const String &wantedPassword, const 
   WiFi.mode(WIFI_STA);
   esp_wifi_set_country_code("DE", true);
   if (!ssid.isEmpty()) WiFi.begin(ssid.c_str(), password.c_str());
-  startedAt = millis();
+  startedAt = triedAt = millis();
 }
 
 void networkLoop(bool racing) {
@@ -167,6 +171,12 @@ void networkLoop(bool racing) {
     } else if (trial.failures >= TRIAL_FAILURES || millis() - trial.since > TRIAL_MS) {
       failTrial();
     }
+  }
+  // The core gives up for good after some reasons, 119 for one.
+  bool settingUp = setupOpen && WiFi.softAPgetStationNum() > 0;
+  if (!connected && !trial.running && !settingUp && !ssid.isEmpty() && millis() - triedAt > RETRY_MS) {
+    triedAt = millis();
+    WiFi.begin(ssid.c_str(), password.c_str());
   }
   // Bluetooth shares the antenna, so an open setup gives way once the app is there.
   if (racing) {

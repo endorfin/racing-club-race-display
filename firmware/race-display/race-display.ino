@@ -27,6 +27,7 @@
 static Settings settings;
 static Feed feed;
 static bool updating;
+static bool bluetoothPaused;
 static uint32_t lostAt;
 static uint32_t frameAt;
 
@@ -226,10 +227,11 @@ static void followConnection(bool demo) {
 }
 
 static void followUpdate() {
-  if (updateBusy() == updating) return;
   updating = updateBusy();
-  if (updating) {
-    demoStop();
+  if (updating) demoStop();
+  if (updateNeedsMemory() == bluetoothPaused) return;
+  bluetoothPaused = !bluetoothPaused;
+  if (bluetoothPaused) {
     bluetoothStop();
     updateReady();
   } else {
@@ -279,7 +281,7 @@ void loop() {
   bool demo = demoRun(feed, millis());
   followConnection(demo);
   networkLoop(bluetoothConnected());
-  updateLoop(feed.live.phase == Phase::Idle && !demo);
+  updateLoop(feed.live.phase == Phase::Idle && !demo && !bluetoothConnected());
   followUpdate();
   if (millis() > LOGO_MS && millis() - frameAt >= FRAME_MS) {
     frameAt = millis();
