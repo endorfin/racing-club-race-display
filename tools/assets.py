@@ -73,7 +73,7 @@ def fonts():
         'pos20': (bold, 20, DIGITS),
         'name20': (inter(700), 20, LATIN),
         'gap17': (regular, 17, ASCII),
-        'label22': (inter(600), 22, only('Runde Training Update 0123456789')),
+        'label22': (inter(600), 22, only('Runde Training Update 0123456789/:·')),
         'label15': (inter(600), 15, only('Deine Bestzeit getrennt')),
         'time34': (bold, 34, ASCII),
         'time50': (bold, 50, DIGITS),

@@ -163,6 +163,11 @@ static void screens(const char *out) {
   shoot(out, "12-training-best", feed, 0);
   start("phase=training\tlap=113\ttime=1:12,388\tnote=+10,014", 0);
   shoot(out, "13-training-long", feed, 0);
+  start("phase=training\tlap=10\trounds=12\ttime=8,402\tnote=+0,014", 0);
+  shoot(out, "13b-run-rounds", feed, 0);
+  start("phase=training\tlap=12\trounds=0\tleft=252000\tclock=hold\ttime=8,402\tnote=+0,014", 0);
+  shoot(out, "13c-run-time", feed, 0);
+  feedReset(feed, 0);
   start("phase=training", 0);
   shoot(out, "14-training-empty", feed, 0);
   start("phase=idle", 0);

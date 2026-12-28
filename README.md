@@ -68,7 +68,8 @@ Reißt die Verbindung ab, bleibt der letzte Stand mit dem Hinweis „getrennt“
 | `CMD_COUNTDOWN_SET:<pattern>`    | Lampen wie bei der Startampel, z. B. `1111100`                             |
 | `CMD_SET_IDLE`                   | Lampen aus                                                                 |
 | `CMD_SET_ROTATION:<0–3>`         | quer, hochkant, quer gedreht, hochkant gedreht                             |
-| `CMD_GET_CONFIG`                 | WLAN, Version, Protokoll, Bluetooth-Adresse und Ausrichtung abfragen       |
+| `CMD_SET_BRIGHTNESS:<10–100>`    | Helligkeit in Prozent                                                      |
+| `CMD_GET_CONFIG`                 | WLAN, Version, Protokoll, Bluetooth-Adresse, Ausrichtung, Helligkeit abfragen |
 | `CMD_SET_WIFI:<ssid>,<password>` | WLAN setzen                                                                |
 | `CMD_SAVE_SETTINGS`              | Einstellungen speichern                                                    |
 | `CMD_DEMO`                       | alle Bildschirme einmal zeigen                                             |

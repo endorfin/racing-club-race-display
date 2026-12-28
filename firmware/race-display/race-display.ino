@@ -59,11 +59,14 @@ static void answerMac(bool bluetooth) {
 static void answerConfig(bool bluetooth) {
   char rotation[24];
   snprintf(rotation, sizeof rotation, "MSG_GET_ROTATION:%u", settings.orientation);
+  char brightness[28];
+  snprintf(brightness, sizeof brightness, "MSG_GET_BRIGHTNESS:%u", settings.brightness);
   answerWifi(bluetooth);
   answer("MSG_GET_VERSION:" VERSION, bluetooth);
   answer("MSG_GET_PROTOCOL:" PROTOCOL, bluetooth);
   answerMac(bluetooth);
   answer(rotation, bluetooth);
+  answer(brightness, bluetooth);
   answer("MSG_GET_CONFIG:OK", bluetooth);
 }
 
@@ -79,6 +82,14 @@ static bool setRotation(const char *value) {
   if (value[0] < '0' || value[0] > '3' || value[1]) return false;
   settings.orientation = value[0] - '0';
   displayApply(settings);
+  return true;
+}
+
+static bool setBrightness(const char *value) {
+  int percent = atoi(value);
+  if (percent < 10 || percent > 100) return false;
+  settings.brightness = percent;
+  displayBrightness(settings);
   return true;
 }
 
@@ -110,6 +121,9 @@ static void carryOut(char *line, bool bluetooth) {
   }
   if (const char *value = after(line, "CMD_SET_ROTATION:")) {
     return answer(setRotation(value) ? "MSG_SET_ROTATION:OK" : "MSG_SET_ROTATION:INVALID", bluetooth);
+  }
+  if (const char *value = after(line, "CMD_SET_BRIGHTNESS:")) {
+    return answer(setBrightness(value) ? "MSG_SET_BRIGHTNESS:OK" : "MSG_SET_BRIGHTNESS:INVALID", bluetooth);
   }
   if (strcmp(line, "CMD_SAVE_SETTINGS") == 0) {
     settingsSave(settings);

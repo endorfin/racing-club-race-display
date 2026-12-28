@@ -86,10 +86,12 @@ static struct {
 
 static void forget() { memset(known, 0, sizeof known); }
 
+void displayBrightness(const Settings &settings) { lcd.setBrightness(settings.brightness * 255 / 100); }
+
 static void orient(const Settings &settings) {
   static const uint8_t straight[] = {3, 0, 1, 2}, mirrored[] = {5, 6, 7, 4};
   lcd.setRotation((settings.mirrored ? mirrored : straight)[settings.orientation]);
-  lcd.setBrightness(settings.brightness * 255 / 100);
+  displayBrightness(settings);
   if (band.width() != lcd.width() || !band.getBuffer()) {
     band.deleteSprite();
     band.setColorDepth(16);

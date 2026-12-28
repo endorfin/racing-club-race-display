@@ -184,10 +184,10 @@ static void drawTable(const Race &race, uint32_t shown, const View &view) {
 }
 
 static void lamps(int lit, uint32_t color) {
-  int r = width * 17 / 200, gap = (width - 10 * r) / 6, y = 30 + (height - 30) / 2;
+  int r = width * 3 / 40, gap = width / 40, edge = (width - 10 * r - 4 * gap) / 2, y = 30 + (height - 30) / 2;
   if (!visible(y - r - 1, 2 * r + 2)) return;
   for (int i = 0; i < 5; i++) {
-    band->fillSmoothCircle(gap + r + i * (2 * r + gap), y - top, r, i < lit ? color : OFF);
+    band->fillSmoothCircle(edge + r + i * (2 * r + gap), y - top, r, i < lit ? color : OFF);
   }
 }
 
@@ -219,8 +219,17 @@ static void drawTraining(const Race &race, const View &view) {
   int middle = height / 2;
   uint32_t ink = best ? INK : TEXT;
   if (best) box(0, 0, width, height, GREEN);
-  char label[24] = "Training";
-  if (race.lap) snprintf(label, sizeof label, "Runde %u", race.lap);
+  char label[32] = "Training";
+  int32_t left = raceLeft(race, view.now);
+  if (race.lap && race.rounds) {
+    snprintf(label, sizeof label, "Runde %u/%u", race.lap, race.rounds);
+  } else if (race.lap && left >= 0) {
+    char clock[12];
+    clockText(clock, sizeof clock, left);
+    snprintf(label, sizeof label, "Runde %u · %s", race.lap, clock);
+  } else if (race.lap) {
+    snprintf(label, sizeof label, "Runde %u", race.lap);
+  }
   text(label22, label, width / 2, middle - (portrait ? 72 : 82), ink, lgfx::middle_center);
   const char *time = race.lapTime[0] ? race.lapTime : "-,---";
   // Four figures and a colon only fit in the smaller size.
