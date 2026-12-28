@@ -339,6 +339,11 @@
         border-radius: 1rem;
         background: var(--track);
       }
+      @media (prefers-color-scheme: dark) {
+        .card .choice {
+          background: var(--well);
+        }
+      }
       .choice button {
         padding: 0.5rem 0.75rem;
         font-size: 0.9375rem;
@@ -349,6 +354,50 @@
         color: var(--ink);
         background: var(--tab);
         box-shadow: var(--shade);
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+      }
+      .tiles button {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        padding: 0.5rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        text-align: left;
+        color: var(--mute);
+        background: none;
+      }
+      .tiles button[aria-pressed='true'] {
+        border-color: var(--ink);
+        color: var(--ink);
+        background: var(--well);
+        box-shadow: inset 0 0 0 1px var(--ink);
+      }
+      .tiles svg {
+        width: 3.5rem;
+        height: 3.5rem;
+        stroke-width: 2.5;
+      }
+      @media (max-width: 28rem) {
+        .tiles button {
+          flex-direction: column;
+          gap: 0.25rem;
+          text-align: center;
+        }
+      }
+      .tiles b,
+      .tiles small {
+        display: block;
+        font-size: 0.9375rem;
+      }
+      .tiles small {
+        font-size: 0.8125rem;
+        font-weight: 400;
+        color: var(--mute);
       }
       .level {
         display: flex;
@@ -475,11 +524,39 @@
         >
           <div>
             <span id="rotation-label" class="label">Ausrichtung</span>
-            <div class="choice" role="group" aria-labelledby="rotation-label">
-              <button type="button" data-set="orientation" data-value="0">Quer</button>
-              <button type="button" data-set="orientation" data-value="1">Hochkant</button>
-              <button type="button" data-set="orientation" data-value="2">Quer gedreht</button>
-              <button type="button" data-set="orientation" data-value="3">Hochkant gedreht</button>
+            <div class="tiles" role="group" aria-labelledby="rotation-label">
+              <button type="button" data-set="orientation" data-value="0">
+                <svg viewBox="4 4 56 56" aria-hidden="true">
+                  <use href="#wide" x="4" y="4" width="56" height="56" />
+                  <path d="M2 32h10" />
+                  <rect x="7" y="29" width="5" height="6" rx="1" fill="currentColor" />
+                </svg>
+                <span><b>Quer</b> <small>USB links</small></span>
+              </button>
+              <button type="button" data-set="orientation" data-value="1">
+                <svg viewBox="4 4 56 56" aria-hidden="true">
+                  <use href="#tall" x="4" y="4" width="56" height="56" />
+                  <path d="M32 52v10" />
+                  <rect x="29" y="52" width="6" height="5" rx="1" fill="currentColor" />
+                </svg>
+                <span><b>Hochkant</b> <small>USB unten</small></span>
+              </button>
+              <button type="button" data-set="orientation" data-value="2">
+                <svg viewBox="4 4 56 56" aria-hidden="true">
+                  <use href="#wide" x="4" y="4" width="56" height="56" />
+                  <path d="M52 32h10" />
+                  <rect x="52" y="29" width="5" height="6" rx="1" fill="currentColor" />
+                </svg>
+                <span><b>Quer</b> <small>USB rechts</small></span>
+              </button>
+              <button type="button" data-set="orientation" data-value="3">
+                <svg viewBox="4 4 56 56" aria-hidden="true">
+                  <use href="#tall" x="4" y="4" width="56" height="56" />
+                  <path d="M32 2v10" />
+                  <rect x="29" y="7" width="6" height="5" rx="1" fill="currentColor" />
+                </svg>
+                <span><b>Hochkant</b> <small>USB oben</small></span>
+              </button>
             </div>
           </div>
           <div>
@@ -545,6 +622,16 @@
       <symbol id="screen" viewBox="0 0 24 24">
         <rect x="2" y="4" width="20" height="16" rx="3" />
         <path d="M6 9h12M6 12.5h9M6 16h6" />
+      </symbol>
+      <symbol id="wide" viewBox="4 4 56 56">
+        <rect x="12" y="17" width="40" height="30" rx="4" />
+        <rect x="16" y="21" width="32" height="7" rx="1.5" fill="currentColor" stroke="none" />
+        <path d="M18 34h28M18 41h23" />
+      </symbol>
+      <symbol id="tall" viewBox="4 4 56 56">
+        <rect x="17" y="12" width="30" height="40" rx="4" />
+        <rect x="21" y="16" width="22" height="7" rx="1.5" fill="currentColor" stroke="none" />
+        <path d="M23 29h18M23 36h13M23 43h8" />
       </symbol>
       <symbol id="signal-3" viewBox="0 0 24 24">
         <path
