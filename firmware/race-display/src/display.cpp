@@ -1,0 +1,210 @@
+#include <SD.h>
+
+#include "display.h"
+
+#include <LovyanGFX.hpp>
+
+#include "device.h"
+#include "pictures.h"
+#include "screens.h"
+
+#define PICTURE_MS 3000
+// What LovyanGFX takes for a PNG in one piece, and what has to be left for the radio.
+#define PNG_BLOCK (46 * 1024)
+#define PNG_SPARE (12 * 1024)
+#define BANDS (320 / BAND)
+
+class Display : public lgfx::LGFX_Device {
+  lgfx::Panel_ILI9341 ili;
+  lgfx::Panel_ST7789 st;
+  lgfx::Bus_SPI bus;
+  lgfx::Light_PWM light;
+
+ public:
+  void use(PanelChoice choice, bool inverted) {
+    lgfx::Panel_LCD &panel = choice == PanelChoice::ILI9341 ? (lgfx::Panel_LCD &)ili : (lgfx::Panel_LCD &)st;
+    auto wires = bus.config();
+    wires.spi_host = HSPI_HOST;
+    wires.spi_mode = 0;
+    wires.spi_3wire = false;
+    wires.freq_write = 40000000;
+    wires.freq_read = 16000000;
+    wires.dma_channel = SPI_DMA_CH_AUTO;
+    wires.pin_sclk = 14;
+    wires.pin_mosi = 13;
+    wires.pin_miso = 12;
+    wires.pin_dc = 2;
+    bus.config(wires);
+    panel.setBus(&bus);
+    auto size = panel.config();
+    size.pin_cs = 15;
+    size.pin_rst = -1;
+    size.panel_width = 240;
+    size.panel_height = 320;
+    size.invert = inverted;
+    size.bus_shared = false;
+    panel.config(size);
+    auto lamp = light.config();
+    lamp.pin_bl = 21;
+    lamp.freq = 12000;
+    lamp.pwm_channel = 7;
+    light.config(lamp);
+    panel.setLight(&light);
+    setPanel(&panel);
+    init();
+    // There is no reset line: clear what an earlier setup left in the controller.
+    startWrite();
+    writeCommand(0x01);
+    endWrite();
+    delay(150);
+    init();
+  }
+
+  // The answer may be shifted by the dummy bits before it, so look at every bit position.
+  bool isIli9341() {
+    uint32_t answer = __builtin_bswap32(panel()->readCommand(0xD3, 0, 4));
+    for (int shift = 0; shift <= 16; shift++) {
+      if ((answer >> shift & 0xFFFF) == 0x9341) return true;
+    }
+    return false;
+  }
+};
+
+static Display lcd;
+static lgfx::LGFX_Sprite band(&lcd);
+static PanelChoice panel;
+static uint32_t shown[BANDS];
+static bool known[BANDS];
+
+static struct {
+  bool on;
+  int index;
+  int top;
+  int height;
+  uint32_t since;
+} picture;
+
+static void forget() { memset(known, 0, sizeof known); }
+
+static void orient(const Settings &settings) {
+  static const uint8_t straight[] = {3, 0, 1, 2}, mirrored[] = {5, 6, 7, 4};
+  lcd.setRotation((settings.mirrored ? mirrored : straight)[settings.orientation]);
+  lcd.setBrightness(settings.brightness * 255 / 100);
+  if (band.width() != lcd.width() || !band.getBuffer()) {
+    band.deleteSprite();
+    band.setColorDepth(16);
+    if (!band.createSprite(lcd.width(), BAND)) printf("display: no memory\r\n");
+  }
+  picture.on = false;
+  forget();
+}
+
+static void drawLogo() {
+  View view = {lcd.width(), lcd.height(), 0, false, false, 0, -1};
+  for (int top = 0; top < lcd.height(); top += BAND) {
+    band.fillScreen(0);
+    screensLogo(band, top, view, 0, view.height);
+    band.pushSprite(0, top);
+  }
+}
+
+void displayBegin(const Settings &settings) {
+  panel = settings.panel == PanelChoice::Detect ? PanelChoice::ST7789 : settings.panel;
+  lcd.use(panel, settings.inverted);
+  lcd.setBrightness(0);
+  if (settings.panel == PanelChoice::Detect && lcd.isIli9341()) {
+    panel = PanelChoice::ILI9341;
+    lcd.use(panel, settings.inverted);
+  }
+  printf("display: %s\r\n", displayPanel());
+  screensBegin();
+  lcd.fillScreen(0);
+  orient(settings);
+  drawLogo();
+}
+
+void displayApply(const Settings &settings) {
+  lcd.invertDisplay(settings.inverted);
+  orient(settings);
+  lcd.fillScreen(0);
+}
+
+const char *displayPanel() { return panel == PanelChoice::ILI9341 ? "ILI9341" : "ST7789"; }
+
+static bool roomForPicture() {
+  return ESP.getMaxAllocHeap() >= PNG_BLOCK && ESP.getFreeHeap() >= PNG_BLOCK + PNG_SPARE;
+}
+
+static bool drawPicture() {
+  char path[64];
+  int width, height;
+  if (!picturesPath(picture.index, path, sizeof path) || !pictureSize(path, width, height)) return false;
+  float scale = min((float)lcd.width() / width, (float)lcd.height() / height);
+  int w = lroundf(width * scale), h = lroundf(height * scale);
+  View view = {lcd.width(), lcd.height()};
+  int top = lcd.height() - h >= captionHeight(view) ? 0 : (lcd.height() - h) / 2;
+  if (!picture.on || top != picture.top || h != picture.height) {
+    picture.top = top;
+    picture.height = h;
+    lcd.fillScreen(0);
+    forget();
+  }
+  bool drawn = lcd.drawPngFile(SD, path, (lcd.width() - w) / 2, top, w, h, 0, 0, scale, scale);
+  lcd.releasePngMemory();
+  return drawn;
+}
+
+static void followPictures() {
+  uint32_t now = millis();
+  picturesLook(now);
+  if (!picturesCount() || !roomForPicture()) {
+    if (picture.on) forget();
+    picture.on = false;
+    return;
+  }
+  if (picture.on && now - picture.since < PICTURE_MS) return;
+  // Decoding and a secure connection do not fit into the memory at once.
+  if (!memoryTake(0)) return;
+  picture.index = picture.on ? (picture.index + 1) % picturesCount() : 0;
+  bool drawn = drawPicture();
+  memoryGive();
+  if (!drawn) {
+    printf("display: picture %d not readable\r\n", picture.index);
+    picturesDrop(picture.index);
+    lcd.fillScreen(0);
+    forget();
+  }
+  picture.on = drawn;
+  picture.since = now;
+}
+
+void displayRender(const Feed &feed, bool linked, int update) {
+  uint32_t now = millis();
+  bool idle = update < 0 && feedScreen(feed, now) == Screen::Idle;
+  if (idle) {
+    followPictures();
+  } else if (picture.on) {
+    picture.on = false;
+    forget();
+  }
+  View view = {lcd.width(), lcd.height(), now, linked, picture.on, picture.top + picture.height, update};
+  for (int i = 0; i * BAND < lcd.height(); i++) {
+    int top = i * BAND, from = top, height = BAND;
+    if (picture.on) {
+      int below = picture.top + picture.height;
+      if (top + BAND <= below) continue;
+      from = max(top, below);
+      height = top + BAND - from;
+    }
+    screensDraw(band, top, feed, view);
+    const uint32_t *pixels = (const uint32_t *)band.getBuffer();
+    uint32_t hash = 2166136261u;
+    for (int p = 0; p < lcd.width() * BAND / 2; p++) hash = (hash ^ pixels[p]) * 16777619u;
+    if (known[i] && hash == shown[i]) continue;
+    lcd.setClipRect(0, from, lcd.width(), height);
+    band.pushSprite(0, top);
+    lcd.clearClipRect();
+    shown[i] = hash;
+    known[i] = true;
+  }
+}

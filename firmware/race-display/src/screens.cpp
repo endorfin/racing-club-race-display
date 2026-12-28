@@ -1,0 +1,293 @@
+#include "screens.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "fonts.h"
+#include "logo.h"
+
+// VLW holds eight bits per pixel, fonts.h four: the glyphs are unpacked as the font reads them.
+struct FontData : lgfx::DataWrapper {
+  const uint8_t *bytes = nullptr;
+  uint32_t head = 0;
+  uint32_t at = 0;
+
+  void set(const uint8_t *from) {
+    bytes = from;
+    head = 24 + 28 * (from[0] << 24 | from[1] << 16 | from[2] << 8 | from[3]);
+  }
+  int read(uint8_t *into, uint32_t length) override {
+    for (uint32_t i = 0; i < length; i++, at++) {
+      if (at < head) {
+        into[i] = bytes[at];
+      } else {
+        uint32_t pixel = at - head;
+        uint8_t pair = bytes[head + pixel / 2];
+        into[i] = (pixel & 1 ? pair & 15 : pair >> 4) * 17;
+      }
+    }
+    return length;
+  }
+  void skip(int32_t offset) override { at += offset; }
+  bool seek(uint32_t offset) override {
+    at = offset;
+    return true;
+  }
+  void close() override {}
+  int32_t tell() override { return at; }
+};
+
+struct Font {
+  FontData data;
+  lgfx::VLWfont font;
+  void load(const uint8_t *bytes) {
+    data.set(bytes);
+    font.loadFont(&data);
+  }
+};
+
+static Font title18, info18, pos20, name20, gap17, label22, label15, time34, time50, time60, time72, time92;
+static lgfx::LGFX_Sprite *band;
+static int top;
+static int width;
+static int height;
+
+constexpr uint32_t WHITE = 0xFFFFFF, INK = 0x171717, TEXT = 0xE5E5E5, MUTED = 0xA1A1A1, LINE = 0x292929,
+                   OWN = 0x404040, PINK = 0xE12AFB, RED = 0xFB2C36, GREEN = 0x00C951, YELLOW = 0xFDC700,
+                   BLUE = 0x2B7FFF, OFF = 0x202020;
+
+#define LOAD(name) name.load(font_##name)
+
+void screensBegin() {
+  LOAD(title18);
+  LOAD(info18);
+  LOAD(pos20);
+  LOAD(name20);
+  LOAD(gap17);
+  LOAD(label22);
+  LOAD(label15);
+  LOAD(time34);
+  LOAD(time50);
+  LOAD(time60);
+  LOAD(time72);
+  LOAD(time92);
+}
+
+static bool visible(int y, int h) { return y < top + BAND && y + h > top; }
+
+static void text(Font &font, const char *content, int x, int y, uint32_t color,
+                 lgfx::textdatum_t datum = lgfx::middle_left) {
+  band->setFont(&font.font);
+  band->setTextColor(color);
+  band->setTextDatum(datum);
+  band->drawString(content, x, y - top);
+}
+
+static int widthOf(Font &font, const char *content) {
+  band->setFont(&font.font);
+  return band->textWidth(content);
+}
+
+static void box(int x, int y, int w, int h, uint32_t color) { band->fillRect(x, y - top, w, h, color); }
+
+static void fitted(Font &font, const char *content, int x, int y, int space, uint32_t color,
+                   lgfx::textdatum_t datum = lgfx::middle_left) {
+  char part[40];
+  strncpy(part, content, sizeof part - 1);
+  part[sizeof part - 1] = 0;
+  while (*part && widthOf(font, part) > space) {
+    int length = strlen(part) - 1;
+    while (length > 0 && (part[length] & 0xC0) == 0x80) length--;
+    part[length] = 0;
+  }
+  text(font, part, x, y, color, datum);
+}
+
+static void spaced(Font &font, const char *content, int y, int spacing, uint32_t color) {
+  char glyph[2] = "";
+  int total = -spacing;
+  for (const char *c = content; *c; c++) {
+    glyph[0] = *c;
+    total += widthOf(font, glyph) + spacing;
+  }
+  int x = (width - total) / 2;
+  for (const char *c = content; *c; c++) {
+    glyph[0] = *c;
+    text(font, glyph, x, y, color);
+    x += widthOf(font, glyph) + spacing;
+  }
+}
+
+static void header(const char *title, const char *info, bool linked) {
+  if (!visible(0, 30)) return;
+  box(0, 0, width, 30, linked ? WHITE : MUTED);
+  text(title18, title, 8, 15, INK);
+  int space = width - 24 - widthOf(title18, title);
+  fitted(info18, linked ? info : "getrennt", width - 8, 15, space, INK, lgfx::middle_right);
+}
+
+static void clockText(char *into, size_t size, int32_t left) {
+  int seconds = (left + 999) / 1000;
+  if (seconds >= 3600) snprintf(into, size, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
+  else snprintf(into, size, "%d:%02d", seconds / 60, seconds % 60);
+}
+
+static void raceInfo(char *into, size_t size, const Race &race, uint32_t now) {
+  int32_t left = raceLeft(race, now);
+  into[0] = 0;
+  if (race.rounds) snprintf(into, size, "%u/%u", race.round, race.rounds);
+  else if (left >= 0) clockText(into, size, left);
+  else if (race.round) snprintf(into, size, "%u Rd.", race.round);
+}
+
+static void lengthInfo(char *into, size_t size, const Race &race) {
+  into[0] = 0;
+  if (race.rounds) snprintf(into, size, "%u Rd.", race.rounds);
+  else if (race.left > 0) snprintf(into, size, "%d min", (int)((race.left + 59999) / 60000));
+}
+
+static void drawTable(const Race &race, uint32_t shown, const View &view) {
+  bool portrait = height > width, lobby = race.phase == Phase::Lobby;
+  int perPage = portrait ? 8 : 6, rest = perPage - 1;
+  int pages = race.rowCount <= perPage ? 1 : (race.rowCount - 1 + rest - 1) / rest;
+  int page = shown / 5000 % pages;
+  char info[40] = "";
+  if (race.phase == Phase::Race) raceInfo(info, sizeof info, race, view.now);
+  else if (pages > 1) snprintf(info, sizeof info, "%d/%d", page + 1, pages);
+  else if (lobby && !portrait) strcpy(info, race.track);
+  const char *title = race.phase == Phase::Race    ? "RENNEN"
+                      : race.phase == Phase::Ended ? "ERGEBNIS"
+                      : portrait                   ? "AUFSTELLUNG"
+                                                   : "STARTAUFSTELLUNG";
+  header(title, info, view.linked);
+  for (int line = 0; line < perPage; line++) {
+    // The leader stays in the first line on every page.
+    int i = line == 0 ? 0 : page * rest + line;
+    if (i >= race.rowCount) break;
+    int y = 30 + line * 35, middle = y + 17;
+    if (!visible(y, 35)) continue;
+    const Row &row = race.rows[i];
+    char position[4];
+    snprintf(position, sizeof position, "%d", i + 1);
+    if (row.own) box(0, y, width, 34, OWN);
+    box(0, y + 34, width, 1, LINE);
+    bool first = !lobby && i == 0;
+    if (first) box(4, y + 4, 30, 27, WHITE);
+    text(pos20, position, 19, middle, first ? INK : WHITE, lgfx::middle_center);
+    int right = width - 8;
+    if (!lobby && row.gap[0]) {
+      text(gap17, row.gap, right, middle, TEXT, lgfx::middle_right);
+      right -= widthOf(gap17, row.gap) + 8;
+    }
+    fitted(name20, row.name, 42, middle, right - 42, !lobby && row.fastest ? PINK : WHITE);
+  }
+}
+
+static void lamps(int lit, uint32_t color) {
+  int r = width * 17 / 200, gap = (width - 10 * r) / 6, y = 30 + (height - 30) / 2;
+  if (!visible(y - r - 1, 2 * r + 2)) return;
+  for (int i = 0; i < 5; i++) {
+    band->fillSmoothCircle(gap + r + i * (2 * r + gap), y - top, r, i < lit ? color : OFF);
+  }
+}
+
+static void drawLights(const Feed &feed, const View &view) {
+  const Lights &lights = feed.lights;
+  char info[16];
+  lengthInfo(info, sizeof info, feed.live);
+  if (feed.live.falseStart) {
+    header("FRÜHSTART", info, view.linked);
+    return lamps(5, RED);
+  }
+  bool green = lights.on && lights.green && lights.red == 0;
+  header(green ? "LOS!" : "START", info, view.linked);
+  if (!lights.on) return lamps(0, OFF);
+  if (green) return lamps(5, GREEN);
+  if (lights.blue) return lamps(5, BLUE);
+  lamps(lights.red, lights.green ? YELLOW : RED);
+}
+
+static void drawFlag(const Race &race, const View &view) {
+  bool yellow = race.flag == Flag::Yellow;
+  header(yellow ? "GELBE FLAGGE" : "ROTE FLAGGE", "", view.linked);
+  bool lit = view.now / 500 % 2 == 0;
+  lamps(lit ? 5 : 0, yellow ? YELLOW : RED);
+}
+
+static void drawTraining(const Race &race, const View &view) {
+  bool portrait = height > width, best = race.lapBest && race.lap;
+  int middle = height / 2;
+  uint32_t ink = best ? INK : TEXT;
+  if (best) box(0, 0, width, height, GREEN);
+  char label[24] = "Training";
+  if (race.lap) snprintf(label, sizeof label, "Runde %u", race.lap);
+  text(label22, label, width / 2, middle - (portrait ? 72 : 82), ink, lgfx::middle_center);
+  const char *time = race.lapTime[0] ? race.lapTime : "-,---";
+  // Four figures and a colon only fit in the smaller size.
+  bool wide = strlen(time) > (portrait ? 5 : 6);
+  spaced(portrait ? (wide ? time50 : time72) : (wide ? time72 : time92), time, middle - 6, wide ? -6 : -4, ink);
+  text(time34, race.lapNote, width / 2, middle + (portrait ? 62 : 72), ink, lgfx::middle_center);
+  if (!view.linked) text(label15, "getrennt", width / 2, height - 14, ink, lgfx::middle_center);
+}
+
+int captionHeight(const View &view) { return view.height > view.width ? 100 : 60; }
+
+void screensLogo(lgfx::LGFX_Sprite &into, int from, const View &view, int areaTop, int areaHeight) {
+  bool portrait = view.height > view.width;
+  const uint8_t *bits = portrait ? logo_portrait : logo_landscape;
+  int w = portrait ? LOGO_PORTRAIT_W : LOGO_LANDSCAPE_W, h = portrait ? LOGO_PORTRAIT_H : LOGO_LANDSCAPE_H;
+  int x = (view.width - w) / 2, y = areaTop + (areaHeight - h) / 2;
+  for (int row = 0; row < h; row++) {
+    if (y + row < from || y + row >= from + BAND) continue;
+    const uint8_t *line = bits + row * ((w + 1) / 2);
+    for (int column = 0; column < w; column++) {
+      int level = column & 1 ? line[column / 2] & 15 : line[column / 2] >> 4;
+      if (level) into.drawPixel(x + column, y + row - from, lgfx::color888(level * 17, level * 17, level * 17));
+    }
+  }
+}
+
+static void drawIdle(const Race &race, const View &view) {
+  bool caption = race.best[0];
+  int space = caption ? captionHeight(view) : 0;
+  int captionTop = view.picture ? view.captionTop : height - space;
+  if (!view.picture) screensLogo(*band, top, view, 0, height - space);
+  if (!caption || (view.picture && captionTop + space > height)) return;
+  int middle = captionTop + (height - captionTop) / 2;
+  if (height > width) {
+    text(label15, "Deine Bestzeit", width / 2, middle - 34, MUTED, lgfx::middle_center);
+    if (strlen(race.best) > 6) text(time34, race.best, width / 2, middle + 8, WHITE, lgfx::middle_center);
+    else text(time60, race.best, width / 2, middle + 11, WHITE, lgfx::middle_center);
+  } else {
+    text(label15, "Deine Bestzeit", 12, middle, MUTED);
+    text(time34, race.best, width - 12, middle, WHITE, lgfx::middle_right);
+  }
+}
+
+static void drawUpdate(const View &view) {
+  char progress[8];
+  snprintf(progress, sizeof progress, "%d %%", view.update);
+  text(label22, "Update", width / 2, height / 2 - 24, TEXT, lgfx::middle_center);
+  text(time34, progress, width / 2, height / 2 + 16, WHITE, lgfx::middle_center);
+}
+
+void screensDraw(lgfx::LGFX_Sprite &into, int from, const Feed &feed, const View &view) {
+  band = &into;
+  top = from;
+  width = view.width;
+  height = view.height;
+  into.fillScreen(0);
+  if (view.update >= 0) return drawUpdate(view);
+  switch (feedScreen(feed, view.now)) {
+    case Screen::Table:
+      return drawTable(feed.live, view.now - feed.phaseSince, view);
+    case Screen::Lights:
+      return drawLights(feed, view);
+    case Screen::Flag:
+      return drawFlag(feed.live, view);
+    case Screen::Training:
+      return drawTraining(feed.live, view);
+    default:
+      return drawIdle(feed.live, view);
+  }
+}

@@ -1,0 +1,180 @@
+#include <LovyanGFX.hpp>
+#include <stdio.h>
+#include <string>
+#include <vector>
+
+#include "../firmware/race-display/src/race.h"
+#include "../firmware/race-display/src/screens.h"
+
+static int failures = 0;
+#define CHECK(what)                                     \
+  if (!(what)) {                                        \
+    printf("FAILED line %d: %s\n", __LINE__, #what);    \
+    failures++;                                         \
+  }
+
+static std::string send(Feed &feed, std::string line, uint32_t now = 0) {
+  std::vector<char> buffer(line.begin(), line.end());
+  buffer.push_back(0);
+  const char *answer = feedCommand(feed, buffer.data(), now);
+  return answer ? answer : std::string("other:") + buffer.data();
+}
+
+static const char *NAMES[] = {"Mika", "Jürgen", "Tom", "Bahnmeister77", "Ayşe", "Slotti",
+                              "Kurvenkönig mit langem Namen", "Lea", "Björn", "Racer_X", "Nils", "Opa Heinz"};
+static const char *GAPS[] = {"Leader", "+0,842", "+1,317", "+2,905", "+4,118", "+6,730",
+                             "+9,204", "+1 Rd.", "+1 Rd.", "+2 Rd.", "+3 Rd.", "DNF"};
+
+static void sendRows(Feed &feed, int count) {
+  std::string line = "CMD_ROWS:";
+  for (int i = 0; i < count; i++) {
+    if (i) line += ROW_SEPARATOR;
+    line += std::to_string(i + 1) + "\t" + NAMES[i] + "\t" + GAPS[i] + "\t" + (i == 2 ? "o" : i == 1 ? "f" : "");
+  }
+  send(feed, line);
+}
+
+static void protocol() {
+  static Feed feed;
+  feedReset(feed, 0);
+  CHECK(feedScreen(feed, 0) == Screen::Idle);
+
+  send(feed, "CMD_CLEAR");
+  send(feed, "CMD_STATE:phase=race\tround=3\trounds=10\trows=12\tnovelty=7\tbroken");
+  sendRows(feed, 12);
+  CHECK(feedScreen(feed, 0) == Screen::Idle);
+  CHECK(send(feed, "CMD_COMMIT:2") == "MSG_COMMIT:OK");
+  CHECK(feedScreen(feed, 0) == Screen::Table);
+  CHECK(feed.live.rowCount == 12 && feed.live.round == 3 && feed.live.rows[2].own && feed.live.rows[1].fastest);
+  CHECK(std::string(feed.live.rows[1].name) == "Jürgen");
+
+  send(feed, "CMD_ROWS:1\tLea\tLeader\t");
+  CHECK(send(feed, "CMD_COMMIT:2") == "MSG_COMMIT:RESEND");
+  CHECK(std::string(feed.live.rows[0].name) == "Mika");
+  CHECK(send(feed, "CMD_COMMIT:0") == "MSG_COMMIT:OK");
+
+  send(feed, "CMD_ROWS:0\tx\ty\t\x1e" "25\tx\ty\t\x1e\x1e" "4\x1e" "1\tEmoji 🏎️ Ștefan’s\t+1\t");
+  CHECK(send(feed, "CMD_COMMIT:1") == "MSG_COMMIT:OK");
+  CHECK(std::string(feed.live.rows[0].name) == "Emoji ? Stefan's");
+  CHECK(std::string(feed.live.rows[3].name) == "Bahnmeister77");
+
+  char text[6];
+  copyText(text, sizeof text, "abcdüü");
+  CHECK(std::string(text) == "abcd");
+  copyText(text, sizeof text, "\xC3");
+  CHECK(std::string(text) == "?");
+  copyText(text, sizeof text, "\xF0\x9F");
+  CHECK(std::string(text) == "?");
+
+  send(feed, "CMD_STATE:left=60000\tclock=run", 1000);
+  CHECK(send(feed, "CMD_COMMIT:1", 1500) == "MSG_COMMIT:OK");
+  CHECK(raceLeft(feed.live, 11000) == 50000);
+  CHECK(raceLeft(feed.live, 90000) == 0);
+  send(feed, "CMD_STATE:clock=hold", 21000);
+  send(feed, "CMD_COMMIT:1", 21000);
+  CHECK(raceLeft(feed.live, 99000) == 40000);
+  send(feed, "CMD_STATE:left=5000\tclock=run", 0xFFFFFF00u);
+  send(feed, "CMD_COMMIT:1", 0xFFFFFF00u);
+  CHECK(raceLeft(feed.live, 744) == 4000);
+
+  send(feed, "CMD_STATE:flag=yellow");
+  send(feed, "CMD_COMMIT:1");
+  CHECK(feedScreen(feed, 0) == Screen::Flag);
+  send(feed, "CMD_STATE:flag=none\tphase=lobby");
+  send(feed, "CMD_COMMIT:1");
+  CHECK(feedScreen(feed, 0) == Screen::Table);
+
+  CHECK(send(feed, "CMD_COUNTDOWN_SET:1110000", 100) == "MSG_COUNTDOWN_SET:OK");
+  CHECK(feedScreen(feed, 100) == Screen::Lights && feed.lights.red == 3);
+  CHECK(send(feed, "CMD_COUNTDOWN_SET:11100", 100) == "MSG_COUNTDOWN_SET:INVALID");
+  send(feed, "CMD_COUNTDOWN_SET:0000010", 5000);
+  send(feed, "CMD_STATE:phase=race");
+  send(feed, "CMD_COMMIT:1", 5000);
+  CHECK(feedScreen(feed, 6000) == Screen::Lights);
+  CHECK(feedScreen(feed, 7100) == Screen::Table);
+  CHECK(send(feed, "CMD_SET_IDLE") == "MSG_STATUS_SET:OK");
+  CHECK(feedScreen(feed, 7100) == Screen::Table);
+  CHECK(send(feed, "CMD_SET_WIFI:my:net,pw") == "other:CMD_SET_WIFI:my:net,pw");
+
+  // An older web app only knows the lights.
+  feedReset(feed, 0);
+  send(feed, "CMD_COUNTDOWN_SET:1000000", 0);
+  CHECK(feedScreen(feed, 0) == Screen::Lights);
+  send(feed, "CMD_SET_IDLE");
+  CHECK(feedScreen(feed, 0) == Screen::Idle);
+}
+
+static void shoot(const char *out, const char *name, const Feed &feed, uint32_t now, bool linked = true, int update = -1) {
+  for (int portrait = 0; portrait < 2; portrait++) {
+    View view = {portrait ? 240 : 320, portrait ? 320 : 240, now, linked, false, 0, update};
+    lgfx::LGFX_Sprite band;
+    band.setColorDepth(16);
+    band.createSprite(view.width, BAND);
+    char path[300];
+    snprintf(path, sizeof path, "%s/%s-%s.ppm", out, portrait ? "p" : "l", name);
+    FILE *file = fopen(path, "wb");
+    fprintf(file, "P6 %d %d 255\n", view.width, view.height);
+    for (int top = 0; top < view.height; top += BAND) {
+      screensDraw(band, top, feed, view);
+      for (int y = 0; y < BAND; y++) {
+        for (int x = 0; x < view.width; x++) {
+          lgfx::rgb565_t pixel(band.readPixel(x, y));
+          uint8_t rgb[] = {pixel.R8(), pixel.G8(), pixel.B8()};
+          fwrite(rgb, 1, 3, file);
+        }
+      }
+    }
+    fclose(file);
+  }
+}
+
+static void screens(const char *out) {
+  static Feed feed;
+  auto start = [&](std::string state, int rows) {
+    feedReset(feed, 0);
+    send(feed, "CMD_STATE:" + state + "\trows=" + std::to_string(rows));
+    if (rows) sendRows(feed, rows);
+    send(feed, std::string("CMD_COMMIT:") + (rows ? "2" : "1"));
+  };
+  screensBegin();
+  start("phase=lobby\ttrack=Nürburgring Süd\trounds=10", 5);
+  shoot(out, "01-lobby", feed, 0);
+  start("phase=lobby\ttrack=Nordkurve", 12);
+  shoot(out, "02-lobby-page2", feed, 5500);
+  start("phase=start\trounds=10", 0);
+  send(feed, "CMD_COUNTDOWN_SET:1110000");
+  shoot(out, "03-start", feed, 0);
+  send(feed, "CMD_COUNTDOWN_SET:0000010");
+  shoot(out, "04-go", feed, 0);
+  start("phase=start\tfalse=1\tleft=300000", 0);
+  shoot(out, "05-false", feed, 0);
+  start("phase=race\tround=3\trounds=10", 12);
+  shoot(out, "06-race", feed, 0);
+  shoot(out, "07-race-lost", feed, 0, false);
+  start("phase=race\tleft=754000\tclock=run", 4);
+  shoot(out, "08-race-time", feed, 4000);
+  start("phase=race\tflag=yellow", 4);
+  shoot(out, "09-yellow", feed, 0);
+  start("phase=ended", 8);
+  shoot(out, "10-ended", feed, 0);
+  start("phase=training\tlap=12\ttime=8,402\tnote=+0,014", 0);
+  shoot(out, "11-training", feed, 0);
+  start("phase=training\tlap=11\ttime=8,388\tnote=Bestzeit\ttop=1", 0);
+  shoot(out, "12-training-best", feed, 0);
+  start("phase=training\tlap=113\ttime=1:12,388\tnote=+10,014", 0);
+  shoot(out, "13-training-long", feed, 0);
+  start("phase=training", 0);
+  shoot(out, "14-training-empty", feed, 0);
+  start("phase=idle", 0);
+  shoot(out, "15-idle-logo", feed, 0);
+  start("phase=idle\tbest=8,388", 0);
+  shoot(out, "16-idle-logo-best", feed, 0);
+  shoot(out, "17-update", feed, 0, true, 42);
+}
+
+int main(int count, char **arguments) {
+  protocol();
+  if (count > 1) screens(arguments[1]);
+  printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
+  return failures ? 1 : 0;
+}

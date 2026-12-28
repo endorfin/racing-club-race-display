@@ -1,0 +1,104 @@
+# Renndisplay
+
+Ein kleines Display für den [Carrera Hybrid Racing Club](https://carrera-hybrid-racing-club.de): Es zeigt an der Bahn Startaufstellung, Ampel, Rangliste, Ergebnis und Rundenzeiten. Der Racing Club steuert es per Bluetooth.
+
+## Was du brauchst
+
+- einen ESP32 mit 2,8"-Display (240 × 320, ST7789 oder ILI9341) und 4 MB Speicher, zum Beispiel den ESP32-2432S028R
+- ein USB-Kabel, das auch Daten überträgt
+- einen Computer mit Chrome oder Edge, nur zum Aufspielen
+- für eigene Leerlaufbilder eine SD-Karte, FAT32 formatiert
+
+Eine Version zum Aufspielen gibt es noch nicht, bis dahin geht es nur über „Entwickeln“.
+
+## Leerlaufbilder
+
+Im Leerlauf wechseln sich alle 3 Sekunden die PNG-Bilder aus dem Ordner `sponsor/` der SD-Karte ab, höchstens 64. Ideal sind 320 × 172, darunter passt deine Bestzeit; andere Größen werden eingepasst. Ohne Karte oder ohne Bilder erscheint das Logo des Racing Club.
+
+## Die Seite des Renndisplays
+
+Die Adresse steht im Router unter `Race-Display`. Dort stellst du Ausrichtung und Helligkeit ein und testest die Anzeige. Ist das Bild gespiegelt oder sind die Farben falsch, hilft „Bild stimmt nicht?“.
+
+Die BOOT-Taste schaltet die Helligkeit in 10-%-Schritten weiter.
+
+Das WLAN ist nur für diese Seite und für Updates nötig. Ohne WLAN öffnet das Display ein eigenes zur Einrichtung, bis sich der Racing Club per Bluetooth verbindet.
+
+## Bluetooth
+
+Gerätename `Race-Display`, höchstens 244 Byte je Paket.
+
+|                  | UUID                                   |
+| ---------------- | -------------------------------------- |
+| Service          | `6E400001-B5A3-F393-E0A9-E50E24DCCA9D` |
+| RX (Write)       | `6E400002-B5A3-F393-E0A9-E50E24DCCA9D` |
+| TX (Read/Notify) | `6E400003-B5A3-F393-E0A9-E50E24DCCA9D` |
+
+### Rennen, Protokoll 1
+
+Die App schickt Felder und Zeilen und schließt mit `CMD_COMMIT` ab. Erst dann erscheint der neue Stand, nie ein halber. Es genügt, was sich geändert hat.
+
+| Kommando                                     | Wirkung                                                                             |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `CMD_CLEAR`                                  | verwirft den gesammelten Stand, vor dem ersten nach dem Verbinden                    |
+| `CMD_STATE:<feld>=<wert>⇥<feld>=<wert>`      | setzt Felder, unbekannte werden übergangen                                          |
+| `CMD_ROWS:<platz>⇥<name>⇥<abstand>⇥<zeichen>` | setzt Zeilen 1–24, mehrere durch `0x1E` getrennt; Zeichen `o` = eigene, `f` = schnellste Runde |
+| `CMD_COMMIT:<n>`                             | zeigt den Stand; `n` zählt die `CMD_STATE` und `CMD_ROWS` seit dem letzten          |
+
+Antwortet das Display mit `MSG_COMMIT:RESEND`, ging ein Paket verloren: `CMD_CLEAR` und den ganzen Stand schicken. Sonst kommt `MSG_COMMIT:OK`.
+
+| Feld                    | Wert                                                                |
+| ----------------------- | ------------------------------------------------------------------- |
+| `phase`                 | `idle`, `lobby`, `start`, `race`, `ended`, `training`               |
+| `rows`                  | Anzahl der Zeilen                                                   |
+| `round`, `rounds`       | Runde und Rundenzahl                                                |
+| `left`, `clock`         | Restzeit in ms, `run` oder `hold`; das Display zählt selbst weiter  |
+| `flag`                  | `none`, `yellow`, `red`                                             |
+| `false`                 | `1` = Frühstart                                                     |
+| `track`                 | Name der Strecke                                                    |
+| `best`                  | eigene Bestzeit für den Leerlauf                                    |
+| `lap`, `time`, `note`   | Training: Rundennummer, Zeit, Zeile darunter                        |
+| `top`                   | Training: `1` = Bestzeit, grüner Grund                              |
+
+Reißt die Verbindung ab, bleibt der letzte Stand mit dem Hinweis „getrennt“ stehen, nach zehn Minuten folgt der Leerlauf.
+
+### Gerät
+
+| Kommando                         | Wirkung                                                                    |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| `CMD_COUNTDOWN_SET:<pattern>`    | Lampen wie bei der Startampel, z. B. `1111100`                             |
+| `CMD_SET_IDLE`                   | Lampen aus                                                                 |
+| `CMD_SET_ROTATION:<0–3>`         | quer, hochkant, quer gedreht, hochkant gedreht                             |
+| `CMD_GET_CONFIG`                 | WLAN, Version, Protokoll, Bluetooth-Adresse und Ausrichtung abfragen       |
+| `CMD_SET_WIFI:<ssid>,<password>` | WLAN setzen                                                                |
+| `CMD_SAVE_SETTINGS`              | Einstellungen speichern                                                    |
+| `CMD_DEMO`                       | alle Bildschirme einmal zeigen                                             |
+| `CMD_REBOOT`                     | neu starten                                                                |
+
+## Entwickeln
+
+```bash
+./build.sh   # Firmware nach dist/, braucht arduino-cli
+./test.sh    # Protokoll prüfen und alle Bildschirme nach build/screens.png zeichnen, ohne Board, braucht SDL2 und uv
+uv run --no-project --with bleak tools/ble.py   # Rennen per Bluetooth zeigen und messen
+node firmware/preview.mjs   # Geräteseite ohne Gerät, http://127.0.0.1:4752/?state=wifi
+```
+
+Per USB aufspielen:
+
+```bash
+esptool --chip esp32 --baud 115200 write-flash 0x0 dist/race-display-setup.bin
+```
+
+| Datei                                                    | Aufgabe                                                                |
+| -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `src/race.*`                                             | Stand des Rennens und Protokoll                                        |
+| `src/screens.*`                                          | Bildschirme                                                            |
+| `src/display.*`, `src/pictures.*`                        | Displaychip, Zeichnen in Streifen, Bilder der SD-Karte                 |
+| `src/bluetooth.*`, `src/network.*`, `src/web.*`, `src/update.*` | Verbindungen, Geräteseite, signierte Updates mit Rückfall        |
+| `src/fonts.h`, `src/logo.h`, `sdcard/`                   | erzeugt von `tools/assets.py`                                          |
+
+`partitions.csv`, die Dateinamen im Release und der Signierschlüssel sind nach dem ersten Release endgültig. Der Schlüssel liegt nur unter `~/.config/racing-club-race-display/signing-key.pem`. **Geht er verloren, muss jedes Display für ein Update ans USB-Kabel.** Eine Kopie gehört in den Passwortmanager.
+
+## Herkunft
+
+Netzwerk, Geräteseite und Updates stammen aus der [Startampel](https://github.com/endorfin/racing-club-starting-light) und stehen wie dort unter der [MIT-Lizenz](LICENSE).
