@@ -5,3 +5,6 @@ site/firmware/
 firmware/race-display/src/page.h
 firmware/race-display/src/signing_key.h
 .DS_Store
+__pycache__/
+case/print/
+case/print-snap/

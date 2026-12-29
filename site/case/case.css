@@ -1,0 +1,113 @@
+:root {
+  --stage: #e3e7ed;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --stage: #5a5f67;
+  }
+}
+.viewer {
+  gap: 1rem;
+}
+.viewer .brand {
+  text-decoration: none;
+}
+.stage {
+  position: relative;
+  height: min(60vh, 23rem);
+  min-height: 18rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--stage);
+  box-shadow: var(--shade);
+}
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.stage canvas:active {
+  cursor: grabbing;
+}
+#status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--ink);
+}
+#part {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  max-width: calc(100% - 2rem);
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+  color: var(--main-ink);
+  background: var(--main);
+  pointer-events: none;
+}
+#status:empty,
+#part:empty {
+  display: none;
+}
+.views {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+}
+.views button {
+  padding: 0.5rem 0.25rem;
+  font-size: 0.9375rem;
+  background: var(--card);
+}
+.options input[type='range'] {
+  padding: 0;
+  height: 1.5rem;
+  border: 0;
+  background: none;
+  accent-color: var(--main);
+}
+.files {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.files .mute {
+  font-size: 0.875rem;
+}
+@media (min-width: 52rem) {
+  .viewer {
+    grid-template-columns: 20rem minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: 'head stage' 'options stage' '. stage' 'foot views';
+    gap: 1.5rem 3rem;
+    max-width: 84rem;
+    padding: 3rem 1.5rem;
+  }
+  .viewer header {
+    grid-area: head;
+    gap: 1.5rem;
+  }
+  .stage {
+    grid-area: stage;
+    align-self: stretch;
+    height: auto;
+    min-height: max(34rem, min(calc(100vh - 11rem), 48rem));
+  }
+  .views {
+    grid-area: views;
+  }
+  .options {
+    grid-area: options;
+  }
+  .viewer footer {
+    grid-area: foot;
+  }
+}

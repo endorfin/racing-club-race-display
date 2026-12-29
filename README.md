@@ -13,6 +13,10 @@ Ein kleines Display für den [Carrera Hybrid Racing Club](https://carrera-hybrid
 
 Zum ersten Aufspielen öffnest du die [Flash-Seite](https://endorfin.github.io/racing-club-race-display/) in Chrome oder Edge. Danach bekommt das Display Updates über seine Seite im WLAN.
 
+Dazu gibt es ein Gehäuse zum Selberdrucken: [in 3D ansehen und Druckdateien laden](https://endorfin.github.io/racing-club-race-display/case/), [Druckanleitung](https://endorfin.github.io/racing-club-race-display/case/print/). Es ist noch nicht testgedruckt, druck deshalb zuerst den Testrahmen.
+
+Die Dateien entstehen aus `case/`: `uv run --no-project --python 3.12 --with build123d python case/model.py`.
+
 ## Leerlaufbilder
 
 Im Leerlauf wechseln sich alle 3 Sekunden die PNG-Bilder aus dem Ordner `sponsor/` der SD-Karte ab, höchstens 64. Ideal sind 320 × 172, darunter passt deine Bestzeit; andere Größen werden eingepasst. Ohne Karte oder ohne Bilder erscheint das Logo des Racing Club.

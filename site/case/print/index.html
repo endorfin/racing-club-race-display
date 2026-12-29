@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gehäuse für das Renndisplay drucken</title>
+    <meta
+      name="description"
+      content="Druckdateien und Anleitung für das Gehäuse des Renndisplays."
+    />
+    <link rel="icon" href="../../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../style.css" />
+    <link rel="stylesheet" href="print.css" />
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="screen" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="16" rx="3" />
+        <path d="M6 9h12M6 12.5h9M6 16h6" />
+      </symbol>
+      <symbol id="load" viewBox="0 0 24 24">
+        <path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5" />
+      </symbol>
+      <symbol id="layers" viewBox="0 0 24 24">
+        <path d="m12 2 10 5-10 5L2 7ZM2 12l10 5 10-5M2 17l10 5 10-5" />
+      </symbol>
+      <symbol id="fit" viewBox="0 0 24 24">
+        <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" />
+        <rect x="8" y="9" width="8" height="6" rx="1" />
+      </symbol>
+      <symbol id="box" viewBox="0 0 24 24">
+        <path d="m12 2 9 5v10l-9 5-9-5V7ZM3 7l9 5 9-5M12 12v10" />
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+    </svg>
+
+    <main>
+      <aside>
+        <a class="brand" href="../">
+          <svg aria-hidden="true"><use href="#screen" /></svg>
+          Renndisplay
+        </a>
+        <div>
+          <h1>Gehäuse drucken</h1>
+          <p class="mute">Erst der Testrahmen, dann der Rest.</p>
+        </div>
+        <ol class="steps">
+          <li class="step">
+            <div class="tile">
+              <svg aria-hidden="true"><use href="#load" /></svg>
+            </div>
+            <b><a href="#files">Laden</a></b><span class="mute">Testrahmen</span>
+          </li>
+          <li class="step">
+            <div class="tile">
+              <svg aria-hidden="true"><use href="#layers" /></svg>
+            </div>
+            <b><a href="#settings">Drucken</a></b><span class="mute">liegend, ohne Stützen</span>
+          </li>
+          <li class="step">
+            <div class="tile">
+              <svg aria-hidden="true"><use href="#fit" /></svg>
+            </div>
+            <b><a href="#fitting">Einsetzen</a></b><span class="mute">ohne Strom</span>
+          </li>
+          <li class="step">
+            <div class="tile">
+              <svg aria-hidden="true"><use href="#check" /></svg>
+            </div>
+            <b><a href="#checks">Prüfen</a></b><span class="mute">Bild, Löcher, Glas</span>
+          </li>
+          <li class="step">
+            <div class="tile">
+              <svg aria-hidden="true"><use href="#box" /></svg>
+            </div>
+            <b><a href="#case">Gehäuse</a></b><span class="mute">alle Teile und Zusammenbau</span>
+          </li>
+        </ol>
+      </aside>
+
+      <div class="stack">
+        <section class="card stack">
+          <div>
+            <h2>Passt deine Platine?</h2>
+            <p class="mute">
+              Der Rahmen ist für den ESP32-2432S028R mit 2,8"-Display gemacht. Die Platinen gibt es
+              in mehreren Ausführungen, miss deshalb kurz nach.
+            </p>
+          </div>
+          <dl class="facts">
+            <div>
+              <dt>Platine</dt>
+              <dd>86,1 × 50,1 mm</dd>
+            </div>
+            <div>
+              <dt>Lochmitte zu Lochmitte</dt>
+              <dd>78,4 × 41,8 mm</dd>
+            </div>
+            <div>
+              <dt>Platine bis Oberkante Glas</dt>
+              <dd>4,1 mm</dd>
+            </div>
+          </dl>
+          <p>Abweichungen bis etwa 0,3 mm sind in Ordnung.</p>
+        </section>
+
+        <section id="files" class="card stack">
+          <div>
+            <h2>1. Testrahmen laden</h2>
+            <p class="mute">
+              Das Gehäuse gibt es geschraubt oder gesteckt. Nimm den Rahmen der Version, die du bauen
+              willst.
+            </p>
+          </div>
+          <div class="versions">
+            <article class="stack">
+              <img src="frame-screws.webp" width="840" height="500" alt="Rahmen von hinten, die Platine ist mit vier Schrauben befestigt" />
+              <h3>Geschraubt</h3>
+              <p class="mute">98 × 58 × 6,6 mm, höchstens 10 g. Dazu vier Schrauben M3×6.</p>
+              <a class="button" href="test-frame-screws.stl" download>Rahmen laden (STL)</a>
+            </article>
+            <article class="stack">
+              <img src="frame-clips.webp" width="840" height="500" alt="Rahmen von hinten, die Platine liegt zwischen vier Eckhaltern" />
+              <h3>Gesteckt</h3>
+              <p class="mute">98 × 58 × 9,2 mm, höchstens 10 g. Ohne Schrauben.</p>
+              <a class="button" href="test-frame-clips.stl" download>Rahmen laden (STL)</a>
+            </article>
+          </div>
+          <a class="button quiet" href="test-clip.stl" download>Gesteckt: Clip mit Probeblock laden (STL)</a>
+        </section>
+
+        <section id="settings" class="card stack">
+          <h2>2. Testrahmen drucken</h2>
+          <img src="bed.webp" width="840" height="500" alt="Der Rahmen liegt flach auf dem Druckbett, die Schraubdome zeigen nach oben" />
+          <p>
+            Lass die Teile so liegen, wie sie in der Datei sind: Die Vorderseite liegt auf dem
+            Druckbett, die Schraubdome oder Eckhalter zeigen nach oben.
+          </p>
+          <dl class="facts">
+            <div>
+              <dt>Düse</dt>
+              <dd>0,4 mm</dd>
+            </div>
+            <div>
+              <dt>Schichthöhe</dt>
+              <dd>0,2 mm</dd>
+            </div>
+            <div>
+              <dt>Wände</dt>
+              <dd>3</dd>
+            </div>
+            <div>
+              <dt>Füllung</dt>
+              <dd>20 %</dd>
+            </div>
+            <div>
+              <dt>Stützstruktur</dt>
+              <dd>aus</dd>
+            </div>
+            <div>
+              <dt>Skalierung</dt>
+              <dd>100 %, Einheit mm</dd>
+            </div>
+          </dl>
+          <ul class="tips">
+            <li>
+              <b>Material:</b> Nimm dasselbe wie später fürs Gehäuse, PLA reicht. Nur den Clip druckst
+              du besser aus PETG, er muss federn.
+            </li>
+            <li>
+              <b>Temperatur und Tempo:</b> Nimm das Profil deines Slicers für dein Filament. Den Clip
+              druckst du langsam.
+            </li>
+            <li>
+              <b>Erste Schicht:</b> Sie wird die sichtbare Vorderseite. Mach das Druckbett vorher
+              sauber. Eine strukturierte Platte gibt eine matte Front, eine glatte eine glänzende.
+            </li>
+            <li>
+              <b>Elefantenfuß:</b> Quillt die erste Schicht über, wird das Fenster zu klein. Schalte
+              dafür im Slicer den Ausgleich ein, 0,1 bis 0,2 mm genügen meist.
+            </li>
+            <li>
+              <b>Ecken heben sich ab:</b> Ein Brim von 5 mm hilft. Zieh ihn danach auch innen am
+              Fenster sauber ab.
+            </li>
+            <li><b>Abkühlen lassen:</b> Lös den Rahmen erst vom kalten Bett, sonst verzieht er sich.</li>
+          </ul>
+        </section>
+
+        <section id="fitting" class="card stack">
+          <h2>3. Display einsetzen</h2>
+          <ol class="numbers">
+            <li>Zieh das USB-Kabel ab.</li>
+            <li>Entferne Fäden und Grate am Fenster und an den Schraubdomen.</li>
+            <li>Leg den Rahmen mit der Vorderseite nach unten auf ein weiches Tuch.</li>
+            <li>
+              Leg das Display mit dem Glas nach unten hinein. Von hinten gesehen liegt USB rechts und
+              der SD-Kartenschacht unten.
+            </li>
+            <li>
+              <b>Geschraubt:</b> Dreh alle vier Schrauben erst locker ein, dann reihum handfest. Sie
+              schneiden sich ihr Gewinde selbst. Nimm keine längeren als 6 mm, sonst drücken sie sich
+              vorn durch.
+            </li>
+            <li>
+              <b>Gesteckt:</b> Drück die Platine an den Ecken sanft zwischen die vier Halter. Im
+              fertigen Gehäuse hält sie der Rückdeckel fest, im Testrahmen liegt sie nur lose.
+            </li>
+          </ol>
+          <p class="warn">Drück nie auf das Glas, sondern nur auf die Ecken der Platine.</p>
+        </section>
+
+        <section id="checks" class="card stack">
+          <h2>4. Prüfen</h2>
+          <p>
+            Schließ USB wieder an und lass das Renndisplay starten. Steht das Bild auf dem Kopf,
+            stell auf seiner Seite im WLAN die Ausrichtung um.
+          </p>
+          <ul class="needs">
+            <li>
+              <svg aria-hidden="true"><use href="#check" /></svg>Das Bild ist an allen vier Seiten
+              ganz zu sehen und sitzt mittig.
+            </li>
+            <li>
+              <svg aria-hidden="true"><use href="#check" /></svg>Alle vier Schrauben greifen, ohne die
+              Platine zu verschieben. Oder sie liegt ohne Klemmen zwischen den Haltern.
+            </li>
+            <li>
+              <svg aria-hidden="true"><use href="#check" /></svg>Die Platine liegt an allen Ecken auf,
+              und das Bild zeigt keine Flecken durch Druck auf das Glas.
+            </li>
+            <li>
+              <svg aria-hidden="true"><use href="#check" /></svg>Der Clip lässt sich mit dem Daumen in
+              den Block drücken, rastet ein und wackelt kaum.
+            </li>
+          </ul>
+          <img src="clip.webp" width="840" height="500" alt="Ein Clip steckt halb im Probeblock, ein zweiter liegt so davor, wie er gedruckt wird" />
+          <h3>Wenn etwas nicht passt</h3>
+          <dl class="fixes">
+            <div>
+              <dt>Bild etwa 4 mm zur Seite versetzt</dt>
+              <dd>Die Platine liegt verkehrt herum. Dreh sie um 180 Grad.</dd>
+            </div>
+            <div>
+              <dt>Rand des Bildes verdeckt</dt>
+              <dd>
+                Prüf zuerst den Elefantenfuß am Fenster. Ist der Rand sauber, miss, wie viel auf
+                welcher Seite fehlt.
+              </dd>
+            </div>
+            <div>
+              <dt>Löcher treffen nicht</dt>
+              <dd>
+                Miss die Länge des Rahmens, sie muss 98 mm betragen. Stimmt sie, hat deine Platine
+                einen anderen Lochabstand.
+              </dd>
+            </div>
+            <div>
+              <dt>Schrauben gehen zu schwer hinein</dt>
+              <dd>Bohr die Dome mit 2,6 mm von Hand nach, höchstens 5 mm tief.</dd>
+            </div>
+            <div>
+              <dt>Schrauben drehen durch</dt>
+              <dd>Druck mit mehr Wänden oder etwas mehr Materialfluss.</dd>
+            </div>
+            <div>
+              <dt>Platine passt nicht zwischen die Halter</dt>
+              <dd>
+                Feil die Innenseiten leicht nach. Klemmt es deutlich, druckt dein Drucker zu dick:
+                Senk den Materialfluss etwas.
+              </dd>
+            </div>
+            <div>
+              <dt>Clip geht nicht hinein oder bricht</dt>
+              <dd>
+                Druck ihn liegend und aus PETG. Bleibt er zu stramm, hilft im Slicer ein Lochausgleich
+                von 0,1 mm.
+              </dd>
+            </div>
+            <div>
+              <dt>Clip hält nicht</dt>
+              <dd>
+                Schau, ob die Nasen am Ende sauber gedruckt sind. Druck langsamer und mit mehr
+                Kühlung.
+              </dd>
+            </div>
+          </dl>
+          <h3 id="report">Passt es trotzdem nicht?</h3>
+          <p>
+            Dann ändern wir den Rahmen. Miss am besten mit einem Messschieber auf 0,1 mm genau und
+            schick uns diese Angaben:
+          </p>
+          <ul class="tips">
+            <li><b>Version und Display:</b> geschraubt oder gesteckt, dazu Name oder Link deines Displays.</li>
+            <li><b>Was nicht passt:</b> welche Seite und wie viele Millimeter. Schau dabei von vorn auf den Rahmen, USB liegt links.</li>
+            <li><b>Platine:</b> Länge, Breite und die Höhe von der Platine bis zur Oberkante des Glases.</li>
+            <li><b>Löcher:</b> Abstand lang und kurz, jeweils von Außenkante zu Außenkante, und der Durchmesser.</li>
+            <li><b>Glas:</b> Abstand von der Platinenkante bis zum Glas, an der USB-Seite und gegenüber.</li>
+            <li><b>Gedruckter Rahmen:</b> Länge und Breite. Richtig sind 98 × 57,5 mm.</li>
+            <li><b>Druck:</b> Drucker, Material, Düse und Schichthöhe.</li>
+            <li><b>Fotos:</b> eins von vorn mit eingeschaltetem Bild, eins von hinten.</li>
+          </ul>
+          <p>Beim Clip genügt: zu stramm, zu locker oder gebrochen, und das Material.</p>
+          <a class="button" href="https://github.com/endorfin/racing-club-race-display/issues/new?title=Testrahmen+passt+nicht&amp;body=%2A%2AVersion%3A%2A%2A+geschraubt+%2F+gesteckt%0A%2A%2ADisplay+%28Name+oder+Link%29%3A%2A%2A%0A%0A%2A%2AWas+passt+nicht%3F%2A%2A%0AVon+vorn+gesehen%2C+USB+links.+Welche+Seite%2C+wie+viele+Millimeter%3F%0A%0A%2A%2APlatine%2A%2A%0AL%C3%A4nge+%C3%97+Breite%3A%0ALochabstand+lang%2C+Au%C3%9Fenkante+zu+Au%C3%9Fenkante%3A%0ALochabstand+kurz%2C+Au%C3%9Fenkante+zu+Au%C3%9Fenkante%3A%0ALochdurchmesser%3A%0APlatinenkante+bis+Glas%2C+USB-Seite%3A%0APlatinenkante+bis+Glas%2C+Gegenseite%3A%0APlatine+bis+Oberkante+Glas%3A%0A%0A%2A%2AGedruckter+Rahmen%2A%2A%0AL%C3%A4nge+%C3%97+Breite+%28Soll+98+%C3%97+57%2C5+mm%29%3A%0A%0A%2A%2ADruck%2A%2A%0ADrucker%2C+Material%2C+D%C3%BCse%2C+Schichth%C3%B6he%3A%0A%0A%2A%2AFotos%2A%2A%0AVon+vorn+mit+eingeschaltetem+Bild+und+von+hinten%0A" target="_blank" rel="noopener">Auf GitHub melden</a>
+          <p class="mute">
+            Das Formular ist schon vorbereitet. Du brauchst ein GitHub-Konto, und deine Meldung ist
+            öffentlich.
+          </p>
+        </section>
+
+        <section id="case" class="card stack">
+          <div>
+            <h2>5. Das ganze Gehäuse</h2>
+            <p class="mute">Der Testrahmen passt? Dann druck die übrigen Teile derselben Version.</p>
+          </div>
+          <p class="warn">
+            Das Gehäuse ist noch nicht testgedruckt. Rechne damit, dass einzelne Teile noch geändert
+            werden.
+          </p>
+          <div class="versions">
+            <article class="stack">
+              <h3>18650-Shield</h3>
+              <p class="mute">Für das 18650 Battery Shield V3 mit Micro-USB, Platine 99,2 × 29,2 mm.</p>
+              <a class="button" href="race-display-case-shield-screws.zip" download>Geschraubt laden (ZIP)</a>
+              <a class="button quiet" href="race-display-case-shield-clips.zip" download>Gesteckt laden (ZIP)</a>
+            </article>
+            <article class="stack">
+              <h3>LiPo</h3>
+              <p class="mute">Für eine Zelle 103395 (97 × 33,5 × 10,3 mm). Der Platz für Lademodul und Schalter ist noch vorläufig.</p>
+              <a class="button" href="race-display-case-lipo-screws.zip" download>Geschraubt laden (ZIP)</a>
+              <a class="button quiet" href="race-display-case-lipo-clips.zip" download>Gesteckt laden (ZIP)</a>
+            </article>
+          </div>
+          <h3>Teile</h3>
+          <p>
+            Die Einstellungen sind dieselben wie beim Testrahmen. Lass jedes Teil so liegen, wie es in
+            der Datei ist. Das Druckbett braucht mindestens 130 × 94 mm.
+          </p>
+          <dl class="fixes">
+            <div>
+              <dt>Bildschirm, Vorderteil und Rückdeckel</dt>
+              <dd>screen-front und screen-cover, je einmal, am besten in Schwarz.</dd>
+            </div>
+            <div>
+              <dt>Schild</dt>
+              <dd>sign, einmal. Für ein weißes Logo wechselst du bei 3 mm Höhe das Filament.</dd>
+            </div>
+            <div>
+              <dt>Stützen</dt>
+              <dd>truss-tower-2x, zweimal, am besten in Grau oder Silber. Druck sie langsam: Die Streben sind nur 1,6 mm dick, und die obersten überbrücken kurze Strecken frei.</dd>
+            </div>
+            <div>
+              <dt>Clips</dt>
+              <dd>pins-10x, einmal, nur bei der gesteckten Version. Acht brauchst du, zwei sind Reserve.</dd>
+            </div>
+            <div>
+              <dt>Plattform für das 18650-Shield</dt>
+              <dd>platform und battery-box, je einmal.</dd>
+            </div>
+            <div>
+              <dt>Plattform für den LiPo</dt>
+              <dd>platform-tray und platform-lid, je einmal.</dd>
+            </div>
+          </dl>
+          <h3>Schrauben für die geschraubte Version</h3>
+          <dl class="facts">
+            <div>
+              <dt>Platine</dt>
+              <dd>4 × M3×6</dd>
+            </div>
+            <div>
+              <dt>Stützen am Rückdeckel</dt>
+              <dd>4 × M3×10 Senkkopf</dd>
+            </div>
+            <div>
+              <dt>Stützen auf der Plattform</dt>
+              <dd>4 × M3×8 Senkkopf</dd>
+            </div>
+            <div>
+              <dt>Rückdeckel</dt>
+              <dd>4 × M3×12</dd>
+            </div>
+            <div>
+              <dt>Akkukasten (Shield)</dt>
+              <dd>4 × M3×12</dd>
+            </div>
+            <div>
+              <dt>Deckel der Plattform (LiPo)</dt>
+              <dd>4 × M3×12 Senkkopf</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="card stack">
+          <h2>6. Zusammenbauen</h2>
+          <h3>Geschraubt</h3>
+          <ol class="numbers">
+            <li>Schraub die Stützen von innen an den Rückdeckel.</li>
+            <li>Schraub die Stützen von unten auf die Plattform, beim LiPo auf den Deckel der Plattform.</li>
+            <li>Schraub das Display ins Vorderteil.</li>
+            <li>Schließ das Kabel an und schraub den Rückdeckel auf das Vorderteil.</li>
+            <li>Leg den Akku ein und schließ Akkukasten oder Plattform.</li>
+            <li>Steck das Schild oben ein. Ein Tropfen Kleber hält es fest.</li>
+          </ol>
+          <h3>Gesteckt</h3>
+          <ol class="numbers">
+            <li>Steck vier Clips von innen durch den Rückdeckel in die Stützen.</li>
+            <li>Steck vier Clips von unten durch die Plattform in die Füße, beim LiPo durch den Deckel der Plattform.</li>
+            <li>Leg das Display ins Vorderteil und schließ das Kabel an.</li>
+            <li>Drück das Vorderteil auf den Rückdeckel, bis es rundum einrastet.</li>
+            <li>Leg den Akku ein und klick Akkukasten oder Deckel auf.</li>
+            <li>Steck das Schild oben ein.</li>
+          </ol>
+          <h3>Strom</h3>
+          <ul class="tips">
+            <li>
+              <b>Mit dem Shield:</b> Am einfachsten geht es mit einem kurzen Kabel von USB-A auf USB-C.
+              Der USB-C-Stecker muss abgewinkelt sein und darf höchstens 11 mm abstehen.
+            </li>
+            <li>
+              <b>Durch die Stütze:</b> Zwei dünne Litzen passen durch den Fuß nach oben. Miss vor dem
+              Anschließen Spannung und Polung nach.
+            </li>
+            <li>
+              <b>Laden:</b> Schalte das Display dabei aus. Schließ nie Akku und USB-Kabel gleichzeitig
+              am Display an.
+            </li>
+            <li>
+              <b>LiPo:</b> Nimm nur ein Lademodul mit Schutzschaltung und prüf vor dem Anstecken die
+              Polung. Die Zelle darf nirgends gedrückt oder geknickt werden.
+            </li>
+          </ul>
+          <p>Trag das fertige Display immer an der Plattform, nicht am Bildschirm oder Akkukasten.</p>
+          <a class="button quiet" href="../">Gehäuse in 3D ansehen</a>
+        </section>
+
+        <footer>
+          <a href="../../">Renndisplay einrichten</a>
+          <a href="https://github.com/endorfin/racing-club-race-display#readme">Anleitung</a>
+          <a href="https://carrera-hybrid-racing-club.de">Carrera Hybrid Racing Club</a>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>

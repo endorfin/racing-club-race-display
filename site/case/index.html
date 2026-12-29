@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gehäuse des Renndisplays in 3D</title>
+    <meta
+      name="description"
+      content="Das Gehäuse des Renndisplays zum Drehen, Zerlegen und Hineinschauen."
+    />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="case.css" />
+    <script type="module" src="case.js"></script>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="screen" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="16" rx="3" />
+        <path d="M6 9h12M6 12.5h9M6 16h6" />
+      </symbol>
+    </svg>
+    <main class="viewer">
+      <header class="stack">
+        <a class="brand" href="../">
+          <svg aria-hidden="true"><use href="#screen" /></svg>
+          Renndisplay
+        </a>
+        <div>
+          <h1>Gehäuse in 3D</h1>
+          <p class="mute">Race Monitor im Maßstab 1:50.</p>
+        </div>
+      </header>
+
+      <section class="stage" aria-label="3D-Ansicht des Gehäuses">
+        <p id="status" class="mute" role="status">Modell wird geladen</p>
+        <p id="part" aria-live="polite"></p>
+      </section>
+
+      <div class="views" role="group" aria-label="Blickwinkel">
+        <button type="button" class="quiet" data-view="front">Vorn</button>
+        <button type="button" class="quiet" data-view="back">Hinten</button>
+        <button type="button" class="quiet" data-view="truss">Stütze</button>
+        <button type="button" class="quiet" data-view="battery">Akku</button>
+        <button type="button" class="quiet" data-view="below">Unten</button>
+      </div>
+
+      <section class="card stack options">
+        <div class="field">
+          <span id="battery-label">Akku</span>
+          <div class="choice" role="group" aria-labelledby="battery-label">
+            <button type="button" data-battery="shield" aria-pressed="true">18650-Shield</button>
+            <button type="button" data-battery="lipo" aria-pressed="false">LiPo</button>
+          </div>
+        </div>
+        <div class="field">
+          <span id="joint-label">Verbindung</span>
+          <div class="choice" role="group" aria-labelledby="joint-label">
+            <button type="button" data-joint="screw" aria-pressed="true">Geschraubt</button>
+            <button type="button" data-joint="snap" aria-pressed="false">Gesteckt</button>
+          </div>
+        </div>
+        <div class="field">
+          <span id="cable-label">Kabel</span>
+          <div class="choice" role="group" aria-labelledby="cable-label">
+            <button type="button" data-cable="inside" aria-pressed="true">In der Stütze</button>
+            <button type="button" data-cable="usb" aria-pressed="false">USB A auf C</button>
+          </div>
+        </div>
+        <label class="field"
+          >Zerlegt
+          <input id="apart" type="range" min="0" max="1" step="0.01" value="0" />
+        </label>
+        <label class="check"><input id="clear" type="checkbox" />Durchsichtig</label>
+        <div class="files">
+          <a class="button quiet" href="print/">Druckanleitung</a>
+          <a
+            id="files"
+            class="button"
+            href="print/race-display-case-shield-screws.zip"
+            aria-describedby="files-note"
+            download
+            >Druckdateien laden</a
+          >
+          <p id="files-note" class="mute">18650-Shield, geschraubt. Noch nicht testgedruckt.</p>
+        </div>
+      </section>
+
+      <footer>
+        <a href="../">Renndisplay einrichten</a>
+        <a href="https://github.com/endorfin/racing-club-race-display#readme">Anleitung</a>
+        <a href="https://carrera-hybrid-racing-club.de">Carrera Hybrid Racing Club</a>
+      </footer>
+    </main>
+    <noscript>Die 3D-Ansicht braucht JavaScript.</noscript>
+  </body>
+</html>
