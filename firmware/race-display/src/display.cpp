@@ -87,7 +87,7 @@ static struct {
   bool notice;
   bool noticed;
   uint32_t since;
-} picture;
+} picture = {false, -1};
 
 static bool offers;
 static bool idle;
@@ -165,6 +165,7 @@ void displayApply(const Settings &settings) {
 
 bool displayOffers() { return offers; }
 bool displayIdle() { return idle; }
+bool displayPicture() { return idle && picture.on; }
 int displayWidth() { return lcd.width(); }
 int displayHeight() { return lcd.height(); }
 
@@ -215,7 +216,7 @@ static bool drawPicture() {
 static void followPictures(bool offered, uint32_t interval) {
   uint32_t now = millis();
   picturesLook(now);
-  int next = pictureAfter(picture.on ? picture.index : -1);
+  int next = pictureAfter(picture.index);
   if (next < 0) {
     if (picture.on) forget();
     picture.on = false;
@@ -259,12 +260,12 @@ static void followPictures(bool offered, uint32_t interval) {
 }
 
 void displayRender(const Feed &feed, const Settings &settings, bool linked, int update, const char *offer, bool missed,
-                   const Menu *menu) {
+                   const Menu *menu, bool start) {
   uint32_t now = millis();
-  View view = {lcd.width(), lcd.height(), now, linked, false, 0, update, settings.best, offer, missed, nullptr};
+  View view = {lcd.width(), lcd.height(), now, linked, false, 0, update, settings.best, offer, missed, nullptr, start};
   idle = update < 0 && feedScreen(feed, now) == Screen::Idle;
   if (idle) view.menu = menu;
-  if (idle && !menu) {
+  if (idle && !menu && !start) {
     int caption = captionHeight(feed.live, view);
     if (caption != picture.caption) {
       picture.caption = caption;

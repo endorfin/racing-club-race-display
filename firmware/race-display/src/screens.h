@@ -26,6 +26,8 @@ struct View {
   const char *offer;
   bool missed;
   const Menu *menu;
+  // The logo was called up from the pictures by a tap.
+  bool start;
 };
 
 void screensBegin();

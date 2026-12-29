@@ -32,6 +32,7 @@ static Feed feed;
 static bool updating;
 static bool bluetoothPaused;
 static bool menuOpen;
+static bool startOpen;
 static uint32_t menuAt;
 static uint32_t lostAt;
 static uint32_t frameAt;
@@ -267,13 +268,19 @@ static void useMenu(Tile tile) {
 }
 
 static void followTouch() {
-  if (menuOpen && (!displayIdle() || millis() - menuAt > MENU_MS)) menuOpen = false;
+  if (!displayIdle() || millis() - menuAt > MENU_MS) menuOpen = startOpen = false;
   int x, y;
   if (!touchTapped(settings.orientation, displayWidth(), displayHeight(), x, y)) return;
   menuAt = millis();
   if (menuOpen) return useMenu(menuTile(displayWidth(), displayHeight(), x, y));
-  if (displayOffers()) updateInstall();
-  else if (displayIdle() && !updateOffer()[0]) menuOpen = true;
+  if (displayPicture()) {
+    startOpen = true;
+  } else if (displayOffers()) {
+    updateInstall();
+  } else if (displayIdle() && !updateOffer()[0]) {
+    menuOpen = true;
+    startOpen = false;
+  }
 }
 
 // The last standings stay when the app is gone for a moment, but not for good.
@@ -355,7 +362,7 @@ void loop() {
     frameAt = millis();
     Menu menu = {settings.brightness, settings.best, "Version " VERSION, networkConnected() ? networkIp() : "kein WLAN"};
     displayRender(feed, settings, bluetoothConnected() || demo, updating ? updateProgress() : -1, updateOffer(),
-                  updateMissed(), menuOpen ? &menu : nullptr);
+                  updateMissed(), menuOpen ? &menu : nullptr, startOpen);
   }
   publish();
   delay(5);

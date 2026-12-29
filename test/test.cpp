@@ -131,9 +131,9 @@ static void protocol() {
 
 static void shoot(const char *out, const char *name, const Feed &feed, uint32_t now, bool linked = true, int update = -1,
                   bool best = true, bool picture = false,
-                  const char *offer = "", bool missed = false, const Menu *menu = nullptr) {
+                  const char *offer = "", bool missed = false, const Menu *menu = nullptr, bool start = false) {
   for (int portrait = 0; portrait < 2; portrait++) {
-    View view = {portrait ? 240 : 320, portrait ? 320 : 240, now, linked, picture, portrait ? 129 : 172, update, best, offer, missed, menu};
+    View view = {portrait ? 240 : 320, portrait ? 320 : 240, now, linked, picture, portrait ? 129 : 172, update, best, offer, missed, menu, start};
     lgfx::LGFX_Sprite band;
     band.setColorDepth(16);
     band.createSprite(view.width, BAND);
@@ -218,6 +218,8 @@ static void screens(const char *out) {
   start("phase=idle\tbest=1:12,388\tbestTrack=Große Acht mit Schikane und Überfahrt 2027", 0);
   shoot(out, "16f-idle-longest", feed, 0);
   Menu menu = {100, true, "Version 0.2.4", "192.168.178.120"}, off = {80, false, "Version 0.2.4", "kein WLAN"};
+  shoot(out, "18c-start", feed, 0, true, -1, true, false, "", false, nullptr, true);
+  shoot(out, "18d-start-off", feed, 0, true, -1, false, false, "", false, nullptr, true);
   shoot(out, "18-menu", feed, 0, true, -1, true, false, "", false, &menu);
   shoot(out, "18b-menu-off", feed, 0, true, -1, true, false, "", false, &off);
   shoot(out, "17-update", feed, 0, true, 42);

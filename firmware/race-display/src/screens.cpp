@@ -290,6 +290,8 @@ static void drawIdle(const Race &race, const View &view) {
       text(label15, notice, width / 2, below, YELLOW, lgfx::middle_center);
       const char *hint = view.missed ? "Tippen für neuen Versuch" : "Tippen zum Aktualisieren";
       text(label15, hint, width / 2, below + 20, TEXT, lgfx::middle_center);
+    } else if (view.start) {
+      text(label15, "Tippen für Einstellungen", width / 2, (height - space) / 2 + 52, TEXT, lgfx::middle_center);
     }
   }
   if (!space || captionTop + space > height) return;

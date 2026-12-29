@@ -11,7 +11,7 @@ Ein kleines Display für den [Carrera Hybrid Racing Club](https://carrera-hybrid
 - einen Computer mit Chrome oder Edge, nur zum Aufspielen
 - für eigene Leerlaufbilder eine SD-Karte, FAT32 formatiert
 
-Zum ersten Aufspielen öffnest du die [Flash-Seite](https://endorfin.github.io/racing-club-race-display/) in Chrome oder Edge. Danach bekommt das Display Updates über seine Seite im WLAN. Es sucht kurz nach dem Start und danach täglich nach einer neuen Version und zeigt sie unter dem Logo an. Ein Tipp auf den Bildschirm installiert sie.
+Zum ersten Aufspielen öffnest du die [Flash-Seite](https://endorfin.github.io/racing-club-race-display/) in Chrome oder Edge. Danach bekommt das Display Updates über seine Seite im WLAN. Es sucht kurz nach dem Start und danach täglich nach einer neuen Version und zeigt sie unter dem Logo an. Ein Tipp darauf installiert sie.
 
 ## Gehäuse zum Selberdrucken
 
@@ -37,7 +37,7 @@ Speichere sie als JPEG, nicht „progressiv“ und höchstens 2000 Pixel breit u
 
 Die Adresse steht im Router unter `Race-Display`. Dort stellst du Ausrichtung, Helligkeit und Bestzeit im Leerlauf ein und testest die Anzeige. Ist das Bild gespiegelt oder sind die Farben falsch, hilft „Bild stimmt nicht?“.
 
-Liegt kein Update vor, öffnet ein Tipp auf den Bildschirm im Leerlauf Helligkeit, Ausrichtung und Bestzeit direkt am Display. Dort stehen auch Version und Adresse.
+Liegt kein Update vor, öffnet ein Tipp auf das Logo im Leerlauf Helligkeit, Ausrichtung und Bestzeit direkt am Display. Laufen gerade Bilder, führt der erste Tipp zum Logo; nach 20 Sekunden ohne Eingabe geht es mit den Bildern weiter. Dort stehen auch Version und Adresse.
 
 Die BOOT-Taste schaltet die Helligkeit in 10-%-Schritten weiter.
 
