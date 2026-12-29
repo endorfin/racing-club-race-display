@@ -6,7 +6,7 @@ folder, out = sys.argv[1:3]
 WIDTH, EDGE = 1008, 2
 ROWS = [
     ['l-03-start', 'l-06-race', 'l-12-training-best'],
-    ['p-01-lobby', 'p-09-yellow', 'p-10-ended', 'p-16-idle-logo-best'],
+    ['p-01-lobby', 'p-09-yellow', 'p-10-ended', 'p-16b-idle-track'],
 ]
 rows = [[Image.open(os.path.join(folder, name + '.ppm')) for name in row] for row in ROWS]
 sheet = Image.new('RGBA', (WIDTH + 2 * EDGE, 240 + 24 + 320 + 2 * EDGE))

@@ -14,7 +14,7 @@ struct Step {
 };
 
 static const Step STEPS[] = {
-    {0, "CMD_STATE:phase=lobby\trounds=10\trows=6\tbest=8,388",
+    {0, "CMD_STATE:phase=lobby\trounds=10\trows=6\tbest=8,388\tbestTrack=Nürburgring Süd",
      "CMD_ROWS:1\tMika\tLeader\t\x1e" "2\tJürgen\t+0,842\tf\x1e" "3\tTom\t+1,317\to\x1e" "4\tAyşe\t+2,905\t\x1e" "5\tBjörn\t+4,118\t\x1e" "6\tLea\t+1 Rd.\t"},
     {4000, "CMD_STATE:phase=start\twait=4000", "CMD_COUNTDOWN_SET:0000000"},
     {8000, "", "CMD_COUNTDOWN_SET:1000000"},

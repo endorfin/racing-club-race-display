@@ -19,7 +19,7 @@
 
 #define TRIAL_KEEP_MS (60 * 1000UL)
 #define TRIAL_END_MS (300 * 1000UL)
-#define FIRST_LOOK_MS (30 * 1000)
+#define NETWORK_MS (5 * 1000)
 #define LOOK_MS (24 * 60 * 60 * 1000)
 #define RETRY_MS (60 * 60 * 1000)
 #define BUSY_MS (60 * 1000)
@@ -232,11 +232,13 @@ static void install() {
 }
 
 static void work(void *unused) {
-  uint32_t wait = FIRST_LOOK_MS;
+  uint32_t wait = NETWORK_MS;
   for (;;) {
     if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(wait))) {
       install();
-    } else if (!quiet || !networkConnected()) {
+    } else if (!networkConnected()) {
+      wait = NETWORK_MS;
+    } else if (!quiet) {
       wait = BUSY_MS;
     } else {
       wait = lookAlone() ? LOOK_MS : RETRY_MS;
@@ -300,6 +302,8 @@ bool updateInstall() {
 }
 
 void updateReady() { ready = true; }
+const char *updateOffer() { return state == IDLE || updateMissed() ? available : ""; }
+bool updateMissed() { return state == FAILED && strcmp(available, abandoned) != 0; }
 int updateProgress() { return progress; }
 bool updateBusy() { return state == LOADING || state == RESTARTING; }
 bool updateNeedsMemory() { return looking || updateBusy(); }

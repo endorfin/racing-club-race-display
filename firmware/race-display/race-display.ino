@@ -9,6 +9,7 @@
 #include "src/pictures.h"
 #include "src/race.h"
 #include "src/settings.h"
+#include "src/touch.h"
 #include "src/update.h"
 #include "src/web.h"
 
@@ -62,12 +63,15 @@ static void answerConfig(bool bluetooth) {
   snprintf(rotation, sizeof rotation, "MSG_GET_ROTATION:%u", settings.orientation);
   char brightness[28];
   snprintf(brightness, sizeof brightness, "MSG_GET_BRIGHTNESS:%u", settings.brightness);
+  char best[20];
+  snprintf(best, sizeof best, "MSG_GET_BEST:%u", settings.best);
   answerWifi(bluetooth);
   answer("MSG_GET_VERSION:" VERSION, bluetooth);
   answer("MSG_GET_PROTOCOL:" PROTOCOL, bluetooth);
   answerMac(bluetooth);
   answer(rotation, bluetooth);
   answer(brightness, bluetooth);
+  answer(best, bluetooth);
   answer("MSG_GET_CONFIG:OK", bluetooth);
 }
 
@@ -91,6 +95,12 @@ static bool setBrightness(const char *value) {
   if (percent < 10 || percent > 100) return false;
   settings.brightness = percent;
   displayBrightness(settings);
+  return true;
+}
+
+static bool setBest(const char *value) {
+  if ((value[0] != '0' && value[0] != '1') || value[1]) return false;
+  settings.best = value[0] == '1';
   return true;
 }
 
@@ -125,6 +135,9 @@ static void carryOut(char *line, bool bluetooth) {
   }
   if (const char *value = after(line, "CMD_SET_BRIGHTNESS:")) {
     return answer(setBrightness(value) ? "MSG_SET_BRIGHTNESS:OK" : "MSG_SET_BRIGHTNESS:INVALID", bluetooth);
+  }
+  if (const char *value = after(line, "CMD_SET_BEST:")) {
+    return answer(setBest(value) ? "MSG_SET_BEST:OK" : "MSG_SET_BEST:INVALID", bluetooth);
   }
   if (strcmp(line, "CMD_SAVE_SETTINGS") == 0) {
     settingsSave(settings);
@@ -171,6 +184,7 @@ static void changeDisplay(const DeviceAction &action) {
   if (action.brightness >= 0) settings.brightness = action.brightness;
   if (action.mirrored >= 0) settings.mirrored = action.mirrored;
   if (action.inverted >= 0) settings.inverted = action.inverted;
+  if (action.best >= 0) settings.best = action.best;
   bool otherPanel = action.panel >= 0 && action.panel != (int)settings.panel;
   if (otherPanel) settings.panel = (PanelChoice)action.panel;
   settingsSave(settings);
@@ -254,6 +268,7 @@ static void publish() {
   snapshot.choice = settings.panel;
   snapshot.mirrored = settings.mirrored;
   snapshot.inverted = settings.inverted;
+  snapshot.best = settings.best;
   deviceWrite(snapshot);
 }
 
@@ -263,6 +278,7 @@ void setup() {
   printf("\r\nrace display %s\r\n", VERSION);
   settingsLoad(settings);
   displayBegin(settings);
+  touchBegin();
   feedReset(feed, millis());
   deviceBegin();
   bluetoothStart();
@@ -278,6 +294,10 @@ void loop() {
   while (!updating && bluetoothTake(command)) carryOut(command, true);
   takeActions();
   followButton();
+  if (touchTapped()) {
+    printf("touch: tap\r\n");
+    if (displayOffers()) updateInstall();
+  }
   bool demo = demoRun(feed, millis());
   followConnection(demo);
   networkLoop(bluetoothConnected());
@@ -285,7 +305,7 @@ void loop() {
   followUpdate();
   if (millis() > LOGO_MS && millis() - frameAt >= FRAME_MS) {
     frameAt = millis();
-    displayRender(feed, bluetoothConnected() || demo, updating ? updateProgress() : -1);
+    displayRender(feed, settings, bluetoothConnected() || demo, updating ? updateProgress() : -1, updateOffer(), updateMissed());
   }
   publish();
   delay(5);

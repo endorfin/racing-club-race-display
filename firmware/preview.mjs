@@ -17,7 +17,8 @@ const base = {
   panel: 0,
   found: 'ST7789',
   mirrored: false,
-  inverted: false
+  inverted: false,
+  best: true
 }
 const states = {
   ok: {},

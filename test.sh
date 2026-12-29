@@ -17,7 +17,7 @@ export -f compile
 find "$lib/lgfx/Fonts" "$lib/lgfx/utility" "$lib/lgfx/v1" \( -name '*.c' -o -name '*.cpp' \) -not -path '*/platforms/*' -print0 |
   xargs -0 -P 6 -I{} bash -c 'compile "$1"' _ {}
 find "$lib/lgfx/v1/platforms/sdl" -name '*.cpp' -print0 | xargs -0 -P 6 -I{} bash -c 'compile "$1"' _ {}
-c++ -std=c++17 $flags test/test.cpp firmware/race-display/src/race.cpp firmware/race-display/src/screens.cpp \
+c++ -std=c++17 $flags test/test.cpp firmware/race-display/src/race.cpp firmware/race-display/src/screens.cpp firmware/race-display/src/image.cpp \
   "$out"/objects/*.o $(sdl2-config --libs) -o "$out/test"
 rm -f "$out"/screens/*
 "$out/test" "$out/screens"

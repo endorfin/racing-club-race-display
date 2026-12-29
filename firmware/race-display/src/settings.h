@@ -11,6 +11,7 @@ struct Settings {
   PanelChoice panel;
   bool mirrored;
   bool inverted;
+  bool best;
 };
 
 void settingsLoad(Settings &settings);

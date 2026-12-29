@@ -93,6 +93,7 @@ static void setField(Race &race, const char *key, const char *value, uint32_t no
     race.waitAt = now;
   } else if (is(key, "track")) copyText(race.track, sizeof race.track, value);
   else if (is(key, "best")) copyText(race.best, sizeof race.best, value);
+  else if (is(key, "bestTrack")) copyText(race.bestTrack, sizeof race.bestTrack, value);
   else if (is(key, "lap")) race.lap = number(value, 9999);
   else if (is(key, "time")) copyText(race.lapTime, sizeof race.lapTime, value);
   else if (is(key, "note")) copyText(race.lapNote, sizeof race.lapNote, value);

@@ -29,6 +29,7 @@ struct Race {
   bool falseStart;
   char track[33];
   char best[13];
+  char bestTrack[65];
   uint16_t lap;
   char lapTime[13];
   char lapNote[17];

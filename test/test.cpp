@@ -1,8 +1,13 @@
 #include <LovyanGFX.hpp>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <stdio.h>
+#include <string.h>
 #include <string>
 #include <vector>
 
+#include "../firmware/race-display/src/image.h"
 #include "../firmware/race-display/src/race.h"
 #include "../firmware/race-display/src/screens.h"
 
@@ -86,6 +91,17 @@ static void protocol() {
   send(feed, "CMD_COMMIT:1", 2000);
   CHECK(raceWait(feed.live, 2000) == 0);
 
+  send(feed, "CMD_STATE:best=8,388\tbestTrack=Große Acht mit Schikane und Überfahrt 2027");
+  send(feed, "CMD_COMMIT:1");
+  CHECK(std::string(feed.live.bestTrack) == "Große Acht mit Schikane und Überfahrt 2027");
+  View wide = {320, 240, 0, true, false, 0, -1, true}, tall = {240, 320, 0, true, false, 0, -1, true};
+  CHECK(captionHeight(feed.live, wide) == 60 && captionHeight(feed.live, tall) == 124);
+  wide.best = false;
+  CHECK(captionHeight(feed.live, wide) == 0);
+  send(feed, "CMD_STATE:best=");
+  send(feed, "CMD_COMMIT:1");
+  CHECK(captionHeight(feed.live, tall) == 0);
+
   send(feed, "CMD_STATE:flag=yellow");
   send(feed, "CMD_COMMIT:1");
   CHECK(feedScreen(feed, 0) == Screen::Flag);
@@ -113,9 +129,11 @@ static void protocol() {
   CHECK(feedScreen(feed, 0) == Screen::Idle);
 }
 
-static void shoot(const char *out, const char *name, const Feed &feed, uint32_t now, bool linked = true, int update = -1) {
+static void shoot(const char *out, const char *name, const Feed &feed, uint32_t now, bool linked = true, int update = -1,
+                  bool best = true, bool picture = false,
+                  const char *offer = "", bool missed = false) {
   for (int portrait = 0; portrait < 2; portrait++) {
-    View view = {portrait ? 240 : 320, portrait ? 320 : 240, now, linked, false, 0, update};
+    View view = {portrait ? 240 : 320, portrait ? 320 : 240, now, linked, picture, portrait ? 129 : 172, update, best, offer, missed};
     lgfx::LGFX_Sprite band;
     band.setColorDepth(16);
     band.createSprite(view.width, BAND);
@@ -188,11 +206,62 @@ static void screens(const char *out) {
   shoot(out, "15-idle-logo", feed, 0);
   start("phase=idle\tbest=8,388", 0);
   shoot(out, "16-idle-logo-best", feed, 0);
+  start("phase=idle\tbest=8,388\tbestTrack=Nürburgring Süd", 0);
+  shoot(out, "16b-idle-track", feed, 0);
+  shoot(out, "16c-idle-picture", feed, 0, true, -1, true, true);
+  shoot(out, "16d-idle-off", feed, 0, true, -1, false);
+  shoot(out, "16g-idle-offer", feed, 0, true, -1, true, false, "0.2.4");
+  shoot(out, "16i-idle-missed", feed, 0, true, -1, true, false, "0.2.4", true);
+  shoot(out, "16h-idle-off-offer", feed, 0, true, -1, false, false, "0.2.4");
+  start("phase=idle\tbest=8,388\tbestTrack=Große Acht mit Kurve", 0);
+  shoot(out, "16e-idle-longer", feed, 0);
+  start("phase=idle\tbest=1:12,388\tbestTrack=Große Acht mit Schikane und Überfahrt 2027", 0);
+  shoot(out, "16f-idle-longest", feed, 0);
   shoot(out, "17-update", feed, 0, true, 42);
+}
+
+typedef std::vector<uint8_t> Bytes;
+
+static bool readAt(void *file, uint32_t position, uint8_t *into, size_t length) {
+  Bytes &from = *(Bytes *)file;
+  if (position + length > from.size()) return false;
+  memcpy(into, from.data() + position, length);
+  return true;
+}
+
+static void pictures() {
+  Image image;
+  Bytes frame = {0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 1, 2, 0xFF, 0xC0, 0, 17, 8, 0, 172, 1, 64};
+  CHECK(imageRead(readAt, &frame, image) && image.jpeg && image.width == 320 && image.height == 172);
+  Bytes progressive = frame, cut(frame.begin(), frame.end() - 1), none;
+  progressive[9] = 0xC2;
+  CHECK(!imageRead(readAt, &progressive, image));
+  CHECK(!imageRead(readAt, &cut, image));
+  CHECK(!imageRead(readAt, &none, image));
+  Bytes png = {0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13, 'I', 'H', 'D', 'R', 0, 0, 1, 64, 0, 0, 0, 172};
+  CHECK(imageRead(readAt, &png, image) && !image.jpeg && image.width == 320 && image.height == 172);
+
+  int found = 0;
+  lgfx::LGFX_Sprite canvas;
+  canvas.setColorDepth(16);
+  canvas.createSprite(320, 172);
+  for (auto &entry : std::filesystem::directory_iterator("sdcard/sponsor")) {
+    std::ifstream file(entry.path(), std::ios::binary);
+    Bytes data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    std::string name = entry.path().filename().string();
+    if (name[0] == '.') continue;
+    found++;
+    bool known = imageRead(readAt, &data, image) && image.jpeg && image.width == 320 && image.height == 172;
+    bool drawn = known && canvas.drawJpg(data.data(), data.size(), 0, 0, 320, 172);
+    if (!drawn) printf("%s\n", name.c_str());
+    CHECK(drawn);
+  }
+  CHECK(found > 0);
 }
 
 int main(int count, char **arguments) {
   protocol();
+  pictures();
   if (count > 1) screens(arguments[1]);
   printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
   return failures ? 1 : 0;

@@ -11,7 +11,7 @@ Ein kleines Display für den [Carrera Hybrid Racing Club](https://carrera-hybrid
 - einen Computer mit Chrome oder Edge, nur zum Aufspielen
 - für eigene Leerlaufbilder eine SD-Karte, FAT32 formatiert
 
-Zum ersten Aufspielen öffnest du die [Flash-Seite](https://endorfin.github.io/racing-club-race-display/) in Chrome oder Edge. Danach bekommt das Display Updates über seine Seite im WLAN.
+Zum ersten Aufspielen öffnest du die [Flash-Seite](https://endorfin.github.io/racing-club-race-display/) in Chrome oder Edge. Danach bekommt das Display Updates über seine Seite im WLAN. Es sucht kurz nach dem Start und danach täglich nach einer neuen Version und zeigt sie unter dem Logo an. Ein Tipp auf den Bildschirm installiert sie.
 
 ## Gehäuse zum Selberdrucken
 
@@ -29,11 +29,13 @@ Die Dateien entstehen aus `case/`: `uv run --no-project --python 3.12 --with bui
 
 ## Leerlaufbilder
 
-Im Leerlauf wechseln sich alle 3 Sekunden die PNG-Bilder aus dem Ordner `sponsor/` der SD-Karte ab, höchstens 64. Ideal sind 320 × 172, darunter passt deine Bestzeit; andere Größen werden eingepasst. Ohne Karte oder ohne Bilder erscheint das Logo des Racing Club.
+Im Leerlauf wechseln sich alle 3 Sekunden die Bilder aus dem Ordner `sponsor/` der SD-Karte ab, höchstens 64. Ideal sind 320 × 172, darunter passt deine Bestzeit mit dem Namen der Strecke; andere Größen werden eingepasst. Ist die Bestzeit ausgeschaltet, steht das Bild in der Mitte. Ohne Karte oder ohne Bilder erscheint das Logo des Racing Club.
+
+Speichere sie als JPEG, nicht „progressiv“ und höchstens 2000 Pixel breit und hoch. PNG braucht zu viel Speicher und erscheint meist nur, wenn das Display nicht im WLAN ist. Liegen noch PNG-Bilder einer älteren Version auf der Karte, ersetze sie durch die neuen.
 
 ## Die Seite des Renndisplays
 
-Die Adresse steht im Router unter `Race-Display`. Dort stellst du Ausrichtung und Helligkeit ein und testest die Anzeige. Ist das Bild gespiegelt oder sind die Farben falsch, hilft „Bild stimmt nicht?“.
+Die Adresse steht im Router unter `Race-Display`. Dort stellst du Ausrichtung, Helligkeit und Bestzeit im Leerlauf ein und testest die Anzeige. Ist das Bild gespiegelt oder sind die Farben falsch, hilft „Bild stimmt nicht?“.
 
 Die BOOT-Taste schaltet die Helligkeit in 10-%-Schritten weiter.
 
@@ -72,7 +74,7 @@ Antwortet das Display mit `MSG_COMMIT:RESEND`, ging ein Paket verloren: `CMD_CLE
 | `flag`                  | `none`, `yellow`, `red`                                             |
 | `false`                 | `1` = Frühstart                                                     |
 | `track`                 | Name der Strecke                                                    |
-| `best`                  | eigene Bestzeit für den Leerlauf                                    |
+| `best`, `bestTrack`     | eigene Bestzeit für den Leerlauf und ihre Strecke                   |
 | `lap`, `time`, `note`   | Training: Rundennummer, Zeit, Zeile darunter                        |
 | `top`                   | Training: `1` = Bestzeit, grüner Grund                              |
 
@@ -86,7 +88,8 @@ Reißt die Verbindung ab, bleibt der letzte Stand mit dem Hinweis „getrennt“
 | `CMD_SET_IDLE`                   | Lampen aus                                                                 |
 | `CMD_SET_ROTATION:<0–3>`         | quer, hochkant, quer gedreht, hochkant gedreht                             |
 | `CMD_SET_BRIGHTNESS:<10–100>`    | Helligkeit in Prozent                                                      |
-| `CMD_GET_CONFIG`                 | WLAN, Version, Protokoll, Bluetooth-Adresse, Ausrichtung, Helligkeit abfragen |
+| `CMD_SET_BEST:<0\|1>`            | Bestzeit im Leerlauf zeigen; ohne sie steht das Bild in der Mitte          |
+| `CMD_GET_CONFIG`                 | WLAN, Version, Protokoll, Bluetooth-Adresse, Ausrichtung, Helligkeit, Bestzeit abfragen |
 | `CMD_SET_WIFI:<ssid>,<password>` | WLAN setzen                                                                |
 | `CMD_SAVE_SETTINGS`              | Einstellungen speichern                                                    |
 | `CMD_DEMO`                       | alle Bildschirme einmal zeigen                                             |
@@ -111,7 +114,8 @@ esptool --chip esp32 --baud 115200 write-flash 0x0 dist/race-display-setup.bin
 | -------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `src/race.*`                                             | Stand des Rennens und Protokoll                                        |
 | `src/screens.*`                                          | Bildschirme                                                            |
-| `src/display.*`, `src/pictures.*`                        | Displaychip, Zeichnen in Streifen, Bilder der SD-Karte                 |
+| `src/display.*`, `src/pictures.*`, `src/image.*`         | Displaychip, Zeichnen in Streifen, Bilder der SD-Karte                 |
+| `src/touch.*`                                            | Tippen auf den Bildschirm                                              |
 | `src/bluetooth.*`, `src/network.*`, `src/web.*`, `src/update.*` | Verbindungen, Geräteseite, signierte Updates mit Rückfall        |
 | `src/fonts.h`, `src/logo.h`, `sdcard/`                   | erzeugt von `tools/assets.py`                                          |
 

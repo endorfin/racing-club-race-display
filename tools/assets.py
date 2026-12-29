@@ -74,7 +74,7 @@ def fonts():
         'name20': (inter(700), 20, LATIN),
         'gap17': (regular, 17, ASCII),
         'label22': (inter(600), 22, only('Runde Training Update 0123456789/:·')),
-        'label15': (inter(600), 15, only('Deine Bestzeit getrennt')),
+        'label15': (inter(600), 15, LATIN),
         'time34': (bold, 34, ASCII),
         'time50': (bold, 50, DIGITS),
         'time60': (bold, 60, DIGITS),
@@ -111,7 +111,7 @@ def card():
     for name in sorted(os.listdir(SPONSOR)):
         if name.endswith('.png'):
             picture = Image.open(os.path.join(SPONSOR, name)).convert('RGB').transpose(Image.Transpose.ROTATE_270)
-            picture.save(os.path.join(CARD, name), optimize=True)
+            picture.save(os.path.join(CARD, name[:-4] + '.jpg'), quality=92, subsampling=0, optimize=True)
     print('card', len(os.listdir(CARD)))
 
 

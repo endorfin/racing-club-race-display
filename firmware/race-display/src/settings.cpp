@@ -15,6 +15,7 @@ void settingsLoad(Settings &settings) {
   settings.panel = panel <= 2 ? (PanelChoice)panel : PanelChoice::Detect;
   settings.mirrored = store.getBool("mirrored", false);
   settings.inverted = store.getBool("inverted", false);
+  settings.best = store.getBool("best", true);
   store.end();
 }
 
@@ -28,5 +29,6 @@ void settingsSave(const Settings &settings) {
   store.putUChar("panel", (uint8_t)settings.panel);
   store.putBool("mirrored", settings.mirrored);
   store.putBool("inverted", settings.inverted);
+  store.putBool("best", settings.best);
   store.end();
 }

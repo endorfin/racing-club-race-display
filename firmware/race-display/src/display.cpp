@@ -9,9 +9,11 @@
 #include "screens.h"
 
 #define PICTURE_MS 3000
-// What LovyanGFX takes for a PNG in one piece, and what has to be left for the radio.
+#define NOTICE_MS 6000
+// What LovyanGFX takes for a picture in one piece, and what has to be left for the radio.
 #define PNG_BLOCK (46 * 1024)
-#define PNG_SPARE (12 * 1024)
+#define JPEG_BLOCK (4 * 1024)
+#define PICTURE_SPARE (12 * 1024)
 #define BANDS (320 / BAND)
 
 class Display : public lgfx::LGFX_Device {
@@ -81,8 +83,13 @@ static struct {
   int index;
   int top;
   int height;
+  int caption;
+  bool notice;
+  bool noticed;
   uint32_t since;
 } picture;
+
+static bool offers;
 
 static void forget() { memset(known, 0, sizeof known); }
 
@@ -102,7 +109,7 @@ static void orient(const Settings &settings) {
 }
 
 static void drawLogo() {
-  View view = {lcd.width(), lcd.height(), 0, false, false, 0, -1};
+  View view = {lcd.width(), lcd.height(), 0, false, false, 0, -1, false};
   for (int top = 0; top < lcd.height(); top += BAND) {
     band.fillScreen(0);
     screensLogo(band, top, view, 0, view.height);
@@ -131,43 +138,68 @@ void displayApply(const Settings &settings) {
   lcd.fillScreen(0);
 }
 
+bool displayOffers() { return offers; }
+
 const char *displayPanel() { return panel == PanelChoice::ILI9341 ? "ILI9341" : "ST7789"; }
 
-static bool roomForPicture() {
-  return ESP.getMaxAllocHeap() >= PNG_BLOCK && ESP.getFreeHeap() >= PNG_BLOCK + PNG_SPARE;
+static bool roomFor(int index) {
+  uint32_t block = picturesPng(index) ? PNG_BLOCK : JPEG_BLOCK;
+  return ESP.getMaxAllocHeap() >= block && ESP.getFreeHeap() >= block + PICTURE_SPARE;
+}
+
+// The next one there is room for, -1 if there is none.
+static int pictureAfter(int index) {
+  for (int step = 1; step <= picturesCount(); step++) {
+    int next = (index + step) % picturesCount();
+    if (roomFor(next)) return next;
+  }
+  return -1;
 }
 
 static bool drawPicture() {
   char path[64];
-  int width, height;
-  if (!picturesPath(picture.index, path, sizeof path) || !pictureSize(path, width, height)) return false;
-  float scale = min((float)lcd.width() / width, (float)lcd.height() / height);
-  int w = lroundf(width * scale), h = lroundf(height * scale);
-  View view = {lcd.width(), lcd.height()};
-  int top = lcd.height() - h >= captionHeight(view) ? 0 : (lcd.height() - h) / 2;
+  Image image;
+  if (!picturesPath(picture.index, path, sizeof path) || !pictureRead(path, image)) return false;
+  float scale = min((float)lcd.width() / image.width, (float)lcd.height() / image.height);
+  int w = lroundf(image.width * scale), h = lroundf(image.height * scale);
+  bool below = picture.caption && lcd.height() - h >= picture.caption;
+  int top = below ? 0 : (lcd.height() - h) / 2;
   if (!picture.on || top != picture.top || h != picture.height) {
     picture.top = top;
     picture.height = h;
     lcd.fillScreen(0);
     forget();
   }
-  bool drawn = lcd.drawPngFile(SD, path, (lcd.width() - w) / 2, top, w, h, 0, 0, scale, scale);
+  int left = (lcd.width() - w) / 2;
+  if (image.jpeg) return lcd.drawJpgFile(SD, path, left, top, w, h, 0, 0, scale, scale);
+  bool drawn = lcd.drawPngFile(SD, path, left, top, w, h, 0, 0, scale, scale);
   lcd.releasePngMemory();
   return drawn;
 }
 
-static void followPictures() {
+// With an update on offer, the logo takes a turn among the pictures, since it carries the notice.
+static void followPictures(bool offered) {
   uint32_t now = millis();
   picturesLook(now);
-  if (!picturesCount() || !roomForPicture()) {
+  int next = pictureAfter(picture.on ? picture.index : -1);
+  if (next < 0) {
     if (picture.on) forget();
     picture.on = false;
     return;
   }
-  if (picture.on && now - picture.since < PICTURE_MS) return;
+  if ((picture.on || picture.notice) && now - picture.since < (picture.notice ? NOTICE_MS : PICTURE_MS)) return;
+  bool round = picture.on && next <= picture.index;
+  if (offered && (round || !picture.noticed)) {
+    picture.on = false;
+    picture.notice = picture.noticed = true;
+    picture.since = now;
+    forget();
+    return;
+  }
+  picture.noticed = offered;
   // Decoding and a secure connection do not fit into the memory at once.
   if (!memoryTake(0)) return;
-  picture.index = picture.on ? (picture.index + 1) % picturesCount() : 0;
+  picture.index = next;
   bool drawn = drawPicture();
   memoryGive();
   if (!drawn) {
@@ -177,19 +209,29 @@ static void followPictures() {
     forget();
   }
   picture.on = drawn;
+  picture.notice = false;
   picture.since = now;
 }
 
-void displayRender(const Feed &feed, bool linked, int update) {
+void displayRender(const Feed &feed, const Settings &settings, bool linked, int update, const char *offer, bool missed) {
   uint32_t now = millis();
+  View view = {lcd.width(), lcd.height(), now, linked, false, 0, update, settings.best, offer, missed};
   bool idle = update < 0 && feedScreen(feed, now) == Screen::Idle;
   if (idle) {
-    followPictures();
+    int caption = captionHeight(feed.live, view);
+    if (caption != picture.caption) {
+      picture.caption = caption;
+      picture.on = false;
+      forget();
+    }
+    followPictures(offer[0]);
   } else if (picture.on) {
     picture.on = false;
     forget();
   }
-  View view = {lcd.width(), lcd.height(), now, linked, picture.on, picture.top + picture.height, update};
+  view.picture = picture.on;
+  offers = idle && !picture.on && offer[0];
+  view.captionTop = picture.top + picture.height;
   for (int i = 0; i * BAND < lcd.height(); i++) {
     int top = i * BAND, from = top, height = BAND;
     if (picture.on) {

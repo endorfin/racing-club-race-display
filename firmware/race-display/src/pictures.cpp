@@ -13,6 +13,11 @@ static bool card;
 static uint32_t lookedAt;
 static bool looked;
 
+static bool isPng(String name) {
+  name.toLowerCase();
+  return name.endsWith(".png");
+}
+
 static void find() {
   File folder = SD.open(FOLDER);
   if (!folder || !folder.isDirectory()) return;
@@ -23,7 +28,7 @@ static void find() {
     String lower = name;
     lower.toLowerCase();
     // macOS leaves a "._" file next to every copied one.
-    if (file.isDirectory() || name.startsWith(".") || !lower.endsWith(".png")) continue;
+    if (file.isDirectory() || name.startsWith(".") || !(isPng(lower) || lower.endsWith(".jpg") || lower.endsWith(".jpeg"))) continue;
     if (name.length() >= sizeof names[0]) continue;
     strlcpy(names[count++], name.c_str(), sizeof names[0]);
   }
@@ -45,6 +50,8 @@ void picturesLook(uint32_t now) {
 int picturesCount() { return count; }
 bool picturesCard() { return card; }
 
+bool picturesPng(int index) { return isPng(names[index]); }
+
 bool picturesPath(int index, char *into, size_t size) {
   if (index >= count) return false;
   snprintf(into, size, FOLDER "/%s", names[index]);
@@ -57,11 +64,12 @@ void picturesDrop(int index) {
   memmove(names[index], names[index + 1], (count - index) * sizeof names[0]);
 }
 
-bool pictureSize(const char *path, int &width, int &height) {
+static bool readAt(void *file, uint32_t position, uint8_t *into, size_t length) {
+  File &from = *(File *)file;
+  return from.seek(position) && from.read(into, length) == length;
+}
+
+bool pictureRead(const char *path, Image &image) {
   File file = SD.open(path);
-  uint8_t head[24];
-  if (!file || file.read(head, sizeof head) != sizeof head || memcmp(head, "\x89PNG\r\n\x1a\n", 8) != 0) return false;
-  width = head[16] << 24 | head[17] << 16 | head[18] << 8 | head[19];
-  height = head[20] << 24 | head[21] << 16 | head[22] << 8 | head[23];
-  return width > 0 && height > 0 && width <= 2000 && height <= 2000;
+  return file && imageRead(readAt, &file, image);
 }

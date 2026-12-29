@@ -91,14 +91,14 @@ static int widthOf(Font &font, const char *content) {
 static void box(int x, int y, int w, int h, uint32_t color) { band->fillRect(x, y - top, w, h, color); }
 
 static void fitted(Font &font, const char *content, int x, int y, int space, uint32_t color,
-                   lgfx::textdatum_t datum = lgfx::middle_left) {
-  char part[40];
-  strncpy(part, content, sizeof part - 1);
-  part[sizeof part - 1] = 0;
-  while (*part && widthOf(font, part) > space) {
-    int length = strlen(part) - 1;
-    while (length > 0 && (part[length] & 0xC0) == 0x80) length--;
-    part[length] = 0;
+                   lgfx::textdatum_t datum = lgfx::middle_left, const char *tail = "") {
+  char part[72];
+  strlcpy(part, content, sizeof part - 3);
+  int length = strlen(part);
+  while (length > 0 && widthOf(font, part) > space) {
+    do length--;
+    while (length > 0 && ((part[length] & 0xC0) == 0x80 || (*tail && part[length - 1] == ' ')));
+    strcpy(part + length, tail);
   }
   text(font, part, x, y, color, datum);
 }
@@ -250,7 +250,10 @@ static void drawTraining(const Race &race, const View &view) {
   if (!view.linked) text(label15, "getrennt", width / 2, height - 14, ink, lgfx::middle_center);
 }
 
-int captionHeight(const View &view) { return view.height > view.width ? 100 : 60; }
+int captionHeight(const Race &race, const View &view) {
+  if (!view.best || !race.best[0]) return 0;
+  return view.height > view.width ? 124 : 60;
+}
 
 void screensLogo(lgfx::LGFX_Sprite &into, int from, const View &view, int areaTop, int areaHeight) {
   bool portrait = view.height > view.width;
@@ -267,19 +270,38 @@ void screensLogo(lgfx::LGFX_Sprite &into, int from, const View &view, int areaTo
   }
 }
 
+static void trackName(const char *name, int x, int y, int space, lgfx::textdatum_t datum) {
+  Font &font = widthOf(name20, name) > space ? label15 : name20;
+  fitted(font, name, x, y, space, WHITE, datum, "...");
+}
+
 static void drawIdle(const Race &race, const View &view) {
-  bool caption = race.best[0];
-  int space = caption ? captionHeight(view) : 0;
+  int space = captionHeight(race, view);
   int captionTop = view.picture ? view.captionTop : height - space;
-  if (!view.picture) screensLogo(*band, top, view, 0, height - space);
-  if (!caption || (view.picture && captionTop + space > height)) return;
+  if (!view.picture) {
+    screensLogo(*band, top, view, 0, height - space);
+    if (view.offer && view.offer[0]) {
+      char notice[40];
+      snprintf(notice, sizeof notice, view.missed ? "Update %s fehlgeschlagen" : "Update %s verfügbar", view.offer);
+      int below = (height - space) / 2 + 48;
+      text(label15, notice, width / 2, below, YELLOW, lgfx::middle_center);
+      const char *hint = view.missed ? "Tippen für neuen Versuch" : "Tippen zum Aktualisieren";
+      text(label15, hint, width / 2, below + 20, TEXT, lgfx::middle_center);
+    }
+  }
+  if (!space || captionTop + space > height) return;
+  box(0, captionTop, width, 1, WHITE);
   int middle = captionTop + (height - captionTop) / 2;
+  bool named = race.bestTrack[0];
   if (height > width) {
-    text(label15, "Deine Bestzeit", width / 2, middle - 34, MUTED, lgfx::middle_center);
-    if (strlen(race.best) > 6) text(time34, race.best, width / 2, middle + 8, WHITE, lgfx::middle_center);
-    else text(time60, race.best, width / 2, middle + 11, WHITE, lgfx::middle_center);
+    if (named) trackName(race.bestTrack, width / 2, middle - 44, width - 16, lgfx::middle_center);
+    text(label15, "Deine Bestzeit", width / 2, middle - (named ? 21 : 34), MUTED, lgfx::middle_center);
+    Font &font = strlen(race.best) > 6 ? time34 : time60;
+    text(font, race.best, width / 2, middle + (named ? 24 : 11), WHITE, lgfx::middle_center);
   } else {
-    text(label15, "Deine Bestzeit", 12, middle, MUTED);
+    int room = width - 36 - widthOf(time34, race.best);
+    if (named) trackName(race.bestTrack, 12, middle - 10, room, lgfx::middle_left);
+    text(label15, "Deine Bestzeit", 12, middle + (named ? 13 : 0), MUTED);
     text(time34, race.best, width - 12, middle, WHITE, lgfx::middle_right);
   }
 }
