@@ -8,7 +8,7 @@
 #include "pictures.h"
 #include "screens.h"
 
-#define PICTURE_MS 3000
+#define FADE_MS 300
 #define NOTICE_MS 6000
 // What LovyanGFX takes for a picture in one piece, and what has to be left for the radio.
 #define PNG_BLOCK (46 * 1024)
@@ -94,11 +94,35 @@ static bool idle;
 
 static void forget() { memset(known, 0, sizeof known); }
 
-void displayBrightness(const Settings &settings) { lcd.setBrightness(settings.brightness * 255 / 100); }
+enum class Fade { Off, Out, In };
+static Fade fade;
+static uint32_t fadeAt;
+static int light;
+
+void displayBrightness(const Settings &settings) {
+  light = settings.brightness * 255 / 100;
+  if (fade == Fade::Off) lcd.setBrightness(light);
+}
+
+static void startFade(Fade to) {
+  fade = to;
+  fadeAt = millis();
+  if (fade == Fade::Off) lcd.setBrightness(light);
+}
+
+void displayFade() {
+  if (fade == Fade::Off) return;
+  uint32_t passed = millis() - fadeAt;
+  if (fade == Fade::In && passed >= FADE_MS) return startFade(Fade::Off);
+  float share = min(passed / (float)FADE_MS, 1.0f);
+  if (fade == Fade::Out) share = 1 - share;
+  lcd.setBrightness(light * share * share);
+}
 
 static void orient(const Settings &settings) {
   static const uint8_t straight[] = {3, 0, 1, 2}, mirrored[] = {5, 6, 7, 4};
   lcd.setRotation((settings.mirrored ? mirrored : straight)[settings.orientation]);
+  fade = Fade::Off;
   displayBrightness(settings);
   if (band.width() != lcd.width() || !band.getBuffer()) {
     band.deleteSprite();
@@ -166,6 +190,12 @@ static bool drawPicture() {
   if (!picturesPath(picture.index, path, sizeof path) || !pictureRead(path, image)) return false;
   float scale = min((float)lcd.width() / image.width, (float)lcd.height() / image.height);
   int w = lroundf(image.width * scale), h = lroundf(image.height * scale);
+  // The best time covers the edge of a picture that fills the screen, but not more than a quarter of it.
+  int room = lcd.height() - picture.caption, cut = 0;
+  if (h > room && (h - room) * 4 <= h) {
+    cut = (h - room) / 2;
+    h = room;
+  }
   bool below = picture.caption && lcd.height() - h >= picture.caption;
   int top = below ? 0 : (lcd.height() - h) / 2;
   if (!picture.on || top != picture.top || h != picture.height) {
@@ -175,23 +205,30 @@ static bool drawPicture() {
     forget();
   }
   int left = (lcd.width() - w) / 2;
-  if (image.jpeg) return lcd.drawJpgFile(SD, path, left, top, w, h, 0, 0, scale, scale);
-  bool drawn = lcd.drawPngFile(SD, path, left, top, w, h, 0, 0, scale, scale);
+  if (image.jpeg) return lcd.drawJpgFile(SD, path, left, top, w, h, 0, cut, scale, scale);
+  bool drawn = lcd.drawPngFile(SD, path, left, top, w, h, 0, cut, scale, scale);
   lcd.releasePngMemory();
   return drawn;
 }
 
 // With an update on offer, the logo takes a turn among the pictures, since it carries the notice.
-static void followPictures(bool offered) {
+static void followPictures(bool offered, uint32_t interval) {
   uint32_t now = millis();
   picturesLook(now);
   int next = pictureAfter(picture.on ? picture.index : -1);
   if (next < 0) {
     if (picture.on) forget();
     picture.on = false;
+    if (fade != Fade::Off) startFade(Fade::Off);
     return;
   }
-  if ((picture.on || picture.notice) && now - picture.since < (picture.notice ? NOTICE_MS : PICTURE_MS)) return;
+  if ((picture.on || picture.notice) && now - picture.since < (picture.notice ? NOTICE_MS : interval)) return;
+  if (picture.on && next == picture.index && !offered) return;
+  if (picture.on || picture.notice) {
+    if (fade != Fade::Out) startFade(Fade::Out);
+    if (now - fadeAt < FADE_MS || fadeAt > now) return;
+    startFade(Fade::In);
+  }
   bool round = picture.on && next <= picture.index;
   if (offered && (round || !picture.noticed)) {
     picture.on = false;
@@ -202,7 +239,10 @@ static void followPictures(bool offered) {
   }
   picture.noticed = offered;
   // Decoding and a secure connection do not fit into the memory at once.
-  if (!memoryTake(0)) return;
+  if (!memoryTake(0)) {
+    picture.since = now;
+    return;
+  }
   picture.index = next;
   bool drawn = drawPicture();
   memoryGive();
@@ -215,6 +255,7 @@ static void followPictures(bool offered) {
   picture.on = drawn;
   picture.notice = false;
   picture.since = now;
+  if (fade == Fade::In) startFade(Fade::In);
 }
 
 void displayRender(const Feed &feed, const Settings &settings, bool linked, int update, const char *offer, bool missed,
@@ -230,10 +271,11 @@ void displayRender(const Feed &feed, const Settings &settings, bool linked, int 
       picture.on = false;
       forget();
     }
-    followPictures(offer[0]);
-  } else if (picture.on) {
+    followPictures(offer[0], settings.interval * 1000UL);
+  } else {
+    if (fade != Fade::Off) startFade(Fade::Off);
+    if (picture.on) forget();
     picture.on = false;
-    forget();
   }
   view.picture = picture.on;
   offers = idle && !menu && !picture.on && offer[0];

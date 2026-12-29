@@ -18,7 +18,8 @@ const base = {
   found: 'ST7789',
   mirrored: false,
   inverted: false,
-  best: true
+  best: true,
+  interval: 10
 }
 const states = {
   ok: {},

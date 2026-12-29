@@ -411,6 +411,14 @@
         background: none;
         accent-color: var(--main);
       }
+      .amount {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+      }
+      .amount input {
+        width: 6rem;
+      }
       .level output {
         min-width: 3rem;
         text-align: right;
@@ -571,6 +579,13 @@
             <div class="choice" role="group" aria-labelledby="best-label">
               <button type="button" data-set="best" data-value="true">An</button>
               <button type="button" data-set="best" data-value="false">Aus</button>
+            </div>
+          </div>
+          <div>
+            <label for="interval">Bildwechsel im Leerlauf</label>
+            <div class="amount">
+              <input id="interval" type="number" min="3" max="300" inputmode="numeric" />
+              <span class="mute">Sek.</span>
             </div>
           </div>
           <div>
@@ -773,6 +788,7 @@
               : 'Keine SD-Karte, es erscheint das Logo'
         )
         if (!sliding) at('brightness').value = status.brightness
+        if (document.activeElement !== at('interval')) at('interval').value = status.interval
         write('brightness-value', at('brightness').value + ' %')
       }
 
@@ -885,6 +901,14 @@
           .then(refresh)
           .catch(() => {})
           .finally(() => (sliding = false))
+      }
+      at('interval').onchange = () => {
+        const field = at('interval')
+        const seconds = Math.min(300, Math.max(3, Math.round(Number(field.value)) || 10))
+        field.value = seconds
+        post('/display', { interval: seconds })
+          .then(refresh)
+          .catch(() => {})
       }
       at('test').onclick = (event) => act(event.target, '/test', {})
       at('install').onclick = (event) => act(event.target, '/update', {})

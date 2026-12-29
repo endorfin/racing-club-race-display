@@ -256,16 +256,24 @@ static void pictures() {
   lgfx::LGFX_Sprite canvas;
   canvas.setColorDepth(16);
   canvas.createSprite(320, 172);
+  lgfx::LGFX_Sprite whole;
+  whole.setColorDepth(16);
+  whole.createSprite(320, 240);
   for (auto &entry : std::filesystem::directory_iterator("sdcard/sponsor")) {
     std::ifstream file(entry.path(), std::ios::binary);
     Bytes data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     std::string name = entry.path().filename().string();
     if (name[0] == '.') continue;
     found++;
-    bool known = imageRead(readAt, &data, image) && image.jpeg && image.width == 320 && image.height == 172;
-    bool drawn = known && canvas.drawJpg(data.data(), data.size(), 0, 0, 320, 172);
-    if (!drawn) printf("%s\n", name.c_str());
-    CHECK(drawn);
+    bool known = imageRead(readAt, &data, image) && image.jpeg && image.width == 320 && image.height == 240;
+    bool drawn = known && canvas.drawJpg(data.data(), data.size(), 0, 0, 320, 172, 0, 34);
+    // Next to the best time only the middle shows.
+    bool middle = drawn && whole.drawJpg(data.data(), data.size(), 0, 0);
+    for (int y = 0; middle && y < 172; y += 9) {
+      for (int x = 0; x < 320; x += 7) middle = middle && canvas.readPixel(x, y) == whole.readPixel(x, y + 34);
+    }
+    if (!middle) printf("%s\n", name.c_str());
+    CHECK(middle);
   }
   CHECK(found > 0);
 }

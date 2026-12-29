@@ -29,7 +29,7 @@ Die Dateien entstehen aus `case/`: `uv run --no-project --python 3.12 --with bui
 
 ## Leerlaufbilder
 
-Im Leerlauf wechseln sich alle 3 Sekunden die Bilder aus dem Ordner `sponsor/` der SD-Karte ab, höchstens 64. Ideal sind 320 × 172, darunter passt deine Bestzeit mit dem Namen der Strecke; andere Größen werden eingepasst. Ist die Bestzeit ausgeschaltet, steht das Bild in der Mitte. Ohne Karte oder ohne Bilder erscheint das Logo des Racing Club.
+Im Leerlauf wechseln sich die Bilder aus dem Ordner `sponsor/` der SD-Karte ab, höchstens 64. Wie viele Sekunden jedes stehen bleibt, stellst du ein (3 bis 300, sonst 10). Ideal sind 320 × 240, damit füllen sie den Bildschirm im Querformat; andere Größen werden eingepasst. Steht deine Bestzeit darunter, fallen davon oben und unten je 30 Pixel weg, lass dort also nur Hintergrund. Ohne Karte oder ohne Bilder erscheint das Logo des Racing Club.
 
 Speichere sie als JPEG, nicht „progressiv“ und höchstens 2000 Pixel breit und hoch. PNG braucht zu viel Speicher und erscheint meist nur, wenn das Display nicht im WLAN ist. Liegen noch PNG-Bilder einer älteren Version auf der Karte, ersetze sie durch die neuen.
 
@@ -91,6 +91,7 @@ Reißt die Verbindung ab, bleibt der letzte Stand mit dem Hinweis „getrennt“
 | `CMD_SET_ROTATION:<0–3>`         | quer, hochkant, quer gedreht, hochkant gedreht                             |
 | `CMD_SET_BRIGHTNESS:<10–100>`    | Helligkeit in Prozent                                                      |
 | `CMD_SET_BEST:<0\|1>`            | Bestzeit im Leerlauf zeigen; ohne sie steht das Bild in der Mitte          |
+| `CMD_SET_INTERVAL:<3–300>`      | Sekunden bis zum nächsten Bild im Leerlauf                                 |
 | `CMD_GET_CONFIG`                 | WLAN, Version, Protokoll, Bluetooth-Adresse, Ausrichtung, Helligkeit, Bestzeit abfragen |
 | `CMD_SET_WIFI:<ssid>,<password>` | WLAN setzen                                                                |
 | `CMD_SAVE_SETTINGS`              | Einstellungen speichern                                                    |

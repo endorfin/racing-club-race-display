@@ -12,6 +12,7 @@ static int count;
 static bool card;
 static uint32_t lookedAt;
 static bool looked;
+static bool resting;
 
 static bool isPng(String name) {
   name.toLowerCase();
@@ -37,14 +38,22 @@ static void find() {
 
 // A card may come later or be swapped; with pictures at hand there is nothing to look for.
 void picturesLook(uint32_t now) {
-  if (count || (looked && now - lookedAt < LOOK_MS)) return;
+  if (resting || count || (looked && now - lookedAt < LOOK_MS)) return;
   looked = true;
   lookedAt = now;
   SD.end();
   wires.begin(18, 19, 23, 5);
-  card = SD.begin(5, wires, 20000000, "/sd", 3) && SD.cardType() != CARD_NONE;
+  card = SD.begin(5, wires, 20000000, "/sd", 2) && SD.cardType() != CARD_NONE;
   if (card) find();
   printf("sd card: %s, %d pictures\r\n", card ? "yes" : "none", count);
+}
+
+void picturesPause(bool paused) {
+  resting = paused;
+  looked = false;
+  if (!paused) return;
+  count = 0;
+  SD.end();
 }
 
 int picturesCount() { return count; }
@@ -60,6 +69,11 @@ bool picturesPath(int index, char *into, size_t size) {
 
 void picturesDrop(int index) {
   if (index >= count) return;
+  // With the card pulled out every picture fails, so start over once it is back.
+  if (!SD.exists(FOLDER)) {
+    count = 0;
+    return;
+  }
   count--;
   memmove(names[index], names[index + 1], (count - index) * sizeof names[0]);
 }

@@ -21,6 +21,7 @@
 #define TRIAL_END_MS (300 * 1000UL)
 #define NETWORK_MS (5 * 1000)
 #define LOOK_MS (24 * 60 * 60 * 1000)
+#define SOON_MS (30 * 1000)
 #define RETRY_MS (60 * 60 * 1000)
 #define BUSY_MS (60 * 1000)
 #define TRIES 3
@@ -233,6 +234,7 @@ static void install() {
 
 static void work(void *unused) {
   uint32_t wait = NETWORK_MS;
+  int misses = 0;
   for (;;) {
     if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(wait))) {
       install();
@@ -241,7 +243,8 @@ static void work(void *unused) {
     } else if (!quiet) {
       wait = BUSY_MS;
     } else {
-      wait = lookAlone() ? LOOK_MS : RETRY_MS;
+      misses = lookAlone() ? 0 : misses + 1;
+      wait = !misses ? LOOK_MS : misses < TRIES ? SOON_MS : RETRY_MS;
     }
   }
 }

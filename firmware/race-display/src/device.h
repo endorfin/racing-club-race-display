@@ -19,6 +19,7 @@ struct DeviceSnapshot {
   bool mirrored;
   bool inverted;
   bool best;
+  uint16_t interval;
 };
 
 enum class ActionKind : uint8_t { Config, Display, Test, Scan };
@@ -34,6 +35,7 @@ struct DeviceAction {
   int8_t mirrored;
   int8_t inverted;
   int8_t best;
+  int16_t interval;
 };
 
 void deviceBegin();

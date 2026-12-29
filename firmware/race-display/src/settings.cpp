@@ -16,6 +16,7 @@ void settingsLoad(Settings &settings) {
   settings.mirrored = store.getBool("mirrored", false);
   settings.inverted = store.getBool("inverted", false);
   settings.best = store.getBool("best", true);
+  settings.interval = constrain(store.getUShort("interval", 10), INTERVAL_MIN, INTERVAL_MAX);
   store.end();
 }
 
@@ -30,5 +31,6 @@ void settingsSave(const Settings &settings) {
   store.putBool("mirrored", settings.mirrored);
   store.putBool("inverted", settings.inverted);
   store.putBool("best", settings.best);
+  store.putUShort("interval", settings.interval);
   store.end();
 }

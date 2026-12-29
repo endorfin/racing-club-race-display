@@ -69,6 +69,8 @@ static void answerConfig(bool bluetooth) {
   snprintf(brightness, sizeof brightness, "MSG_GET_BRIGHTNESS:%u", settings.brightness);
   char best[20];
   snprintf(best, sizeof best, "MSG_GET_BEST:%u", settings.best);
+  char interval[24];
+  snprintf(interval, sizeof interval, "MSG_GET_INTERVAL:%u", settings.interval);
   answerWifi(bluetooth);
   answer("MSG_GET_VERSION:" VERSION, bluetooth);
   answer("MSG_GET_PROTOCOL:" PROTOCOL, bluetooth);
@@ -76,6 +78,7 @@ static void answerConfig(bool bluetooth) {
   answer(rotation, bluetooth);
   answer(brightness, bluetooth);
   answer(best, bluetooth);
+  answer(interval, bluetooth);
   answer("MSG_GET_CONFIG:OK", bluetooth);
 }
 
@@ -105,6 +108,13 @@ static bool setBrightness(const char *value) {
 static bool setBest(const char *value) {
   if ((value[0] != '0' && value[0] != '1') || value[1]) return false;
   settings.best = value[0] == '1';
+  return true;
+}
+
+static bool setInterval(const char *value) {
+  int seconds = atoi(value);
+  if (seconds < INTERVAL_MIN || seconds > INTERVAL_MAX) return false;
+  settings.interval = seconds;
   return true;
 }
 
@@ -142,6 +152,9 @@ static void carryOut(char *line, bool bluetooth) {
   }
   if (const char *value = after(line, "CMD_SET_BEST:")) {
     return answer(setBest(value) ? "MSG_SET_BEST:OK" : "MSG_SET_BEST:INVALID", bluetooth);
+  }
+  if (const char *value = after(line, "CMD_SET_INTERVAL:")) {
+    return answer(setInterval(value) ? "MSG_SET_INTERVAL:OK" : "MSG_SET_INTERVAL:INVALID", bluetooth);
   }
   if (strcmp(line, "CMD_SAVE_SETTINGS") == 0) {
     settingsSave(settings);
@@ -189,6 +202,7 @@ static void changeDisplay(const DeviceAction &action) {
   if (action.mirrored >= 0) settings.mirrored = action.mirrored;
   if (action.inverted >= 0) settings.inverted = action.inverted;
   if (action.best >= 0) settings.best = action.best;
+  if (action.interval >= 0) settings.interval = action.interval;
   bool otherPanel = action.panel >= 0 && action.panel != (int)settings.panel;
   if (otherPanel) settings.panel = (PanelChoice)action.panel;
   settingsSave(settings);
@@ -280,8 +294,10 @@ static void followUpdate() {
   bluetoothPaused = !bluetoothPaused;
   if (bluetoothPaused) {
     bluetoothStop();
+    picturesPause(true);
     updateReady();
   } else {
+    picturesPause(false);
     bluetoothStart();
   }
 }
@@ -302,6 +318,7 @@ static void publish() {
   snapshot.mirrored = settings.mirrored;
   snapshot.inverted = settings.inverted;
   snapshot.best = settings.best;
+  snapshot.interval = settings.interval;
   deviceWrite(snapshot);
 }
 
@@ -328,6 +345,7 @@ void loop() {
   takeActions();
   followButton();
   followTouch();
+  displayFade();
   bool demo = demoRun(feed, millis());
   followConnection(demo);
   networkLoop(bluetoothConnected());

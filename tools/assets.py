@@ -3,13 +3,16 @@ Needs Inter in the font folder of this computer and the web repo next to this on
 Run: uv run --no-project --with pillow --with fonttools --with brotli tools/assets.py"""
 import os, struct, subprocess, sys, tempfile
 from fontTools.ttLib import TTFont
-from PIL import Image, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, '..', 'web', 'public')
 SPONSOR = os.path.join(ROOT, '..', 'racing-club-starting-light', 'sdcard', 'sponsor')
 OUT = os.path.join(ROOT, 'firmware', 'race-display', 'src')
 CARD = os.path.join(ROOT, 'sdcard', 'sponsor')
+SCREEN = (320, 240)
+# Drawn for the whole screen, so nothing has to be added.
+OWN = {'sponsor_grand_garage.png': os.path.join(ROOT, 'tools', 'grand_garage.png')}
 LIB = os.path.expanduser('~/Library/Fonts')
 if not os.path.exists(os.path.join(LIB, 'Inter-VariableFont_opsz,wght.ttf')):
     LIB = '/Library/Fonts'
@@ -106,11 +109,39 @@ def logo():
             print('logo', name, alpha.size, len(packed))
 
 
+def edge(picture, y):
+    """The color of a row, None if it has more than one."""
+    row = sorted(picture.crop((0, y, picture.width, y + 1)).get_flattened_data())
+    color = row[len(row) // 2]
+    strays = sum(max(abs(a - b) for a, b in zip(pixel, color)) > 24 for pixel in row)
+    return color if strays < len(row) / 50 else None
+
+
+def fill(picture, name):
+    """Continues the picture above and below, so that it covers the whole screen."""
+    space = (SCREEN[1] - picture.height) // 2
+    last = picture.height - 1
+    above, below = edge(picture, 1), edge(picture, last - 1)
+    full = Image.new('RGB', SCREEN, below)
+    if above:
+        full.paste(above, (0, 0, SCREEN[0], space))
+    elif name == 'sponsor_michelin.png':
+        yellow, blue = picture.getpixel((2, 2)), picture.getpixel((SCREEN[0] - 3, 2))
+        border = lambda y: next(x for x in range(SCREEN[0]) if picture.getpixel((x, y))[2] > 110)
+        low, high = border(40), border(2)
+        at = lambda y: high + (low - high) * (y - 2) / 38
+        full.paste(blue, (0, 0, SCREEN[0], space))
+        ImageDraw.Draw(full).polygon([(0, 0), (at(-space), 0), (at(0), space), (0, space)], fill=yellow)
+    full.paste(picture, (0, space))
+    return full
+
+
 def card():
     os.makedirs(CARD, exist_ok=True)
     for name in sorted(os.listdir(SPONSOR)):
         if name.endswith('.png'):
             picture = Image.open(os.path.join(SPONSOR, name)).convert('RGB').transpose(Image.Transpose.ROTATE_270)
+            picture = Image.open(OWN[name]).convert('RGB') if name in OWN else fill(picture, name)
             picture.save(os.path.join(CARD, name[:-4] + '.jpg'), quality=92, subsampling=0, optimize=True)
     print('card', len(os.listdir(CARD)))
 

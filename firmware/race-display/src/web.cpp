@@ -52,6 +52,7 @@ static esp_err_t getStatus(httpd_req_t *request) {
   message["inverted"] = snapshot.inverted;
   message["brightness"] = snapshot.brightness;
   message["best"] = snapshot.best;
+  message["interval"] = snapshot.interval;
   updateDescribe(message.as<JsonObject>());
   return sendJson(request, message);
 }
@@ -102,6 +103,7 @@ static esp_err_t postDisplay(httpd_req_t *request) {
   action.mirrored = message["mirrored"].is<bool>() ? message["mirrored"].as<bool>() : -1;
   action.inverted = message["inverted"].is<bool>() ? message["inverted"].as<bool>() : -1;
   action.best = message["best"].is<bool>() ? message["best"].as<bool>() : -1;
+  action.interval = within(message["interval"] | -1, INTERVAL_MIN, INTERVAL_MAX);
   action.brightness = within(message["brightness"] | -1, 10, 100);
   if (!devicePost(action)) return refuse(request);
   return httpd_resp_sendstr(request, "ok");
