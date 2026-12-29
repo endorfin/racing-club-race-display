@@ -90,6 +90,7 @@ static struct {
 } picture;
 
 static bool offers;
+static bool idle;
 
 static void forget() { memset(known, 0, sizeof known); }
 
@@ -139,6 +140,9 @@ void displayApply(const Settings &settings) {
 }
 
 bool displayOffers() { return offers; }
+bool displayIdle() { return idle; }
+int displayWidth() { return lcd.width(); }
+int displayHeight() { return lcd.height(); }
 
 const char *displayPanel() { return panel == PanelChoice::ILI9341 ? "ILI9341" : "ST7789"; }
 
@@ -213,11 +217,13 @@ static void followPictures(bool offered) {
   picture.since = now;
 }
 
-void displayRender(const Feed &feed, const Settings &settings, bool linked, int update, const char *offer, bool missed) {
+void displayRender(const Feed &feed, const Settings &settings, bool linked, int update, const char *offer, bool missed,
+                   const Menu *menu) {
   uint32_t now = millis();
-  View view = {lcd.width(), lcd.height(), now, linked, false, 0, update, settings.best, offer, missed};
-  bool idle = update < 0 && feedScreen(feed, now) == Screen::Idle;
-  if (idle) {
+  View view = {lcd.width(), lcd.height(), now, linked, false, 0, update, settings.best, offer, missed, nullptr};
+  idle = update < 0 && feedScreen(feed, now) == Screen::Idle;
+  if (idle) view.menu = menu;
+  if (idle && !menu) {
     int caption = captionHeight(feed.live, view);
     if (caption != picture.caption) {
       picture.caption = caption;
@@ -230,7 +236,7 @@ void displayRender(const Feed &feed, const Settings &settings, bool linked, int 
     forget();
   }
   view.picture = picture.on;
-  offers = idle && !picture.on && offer[0];
+  offers = idle && !menu && !picture.on && offer[0];
   view.captionTop = picture.top + picture.height;
   for (int i = 0; i * BAND < lcd.height(); i++) {
     int top = i * BAND, from = top, height = BAND;

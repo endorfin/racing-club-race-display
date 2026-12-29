@@ -131,9 +131,9 @@ static void protocol() {
 
 static void shoot(const char *out, const char *name, const Feed &feed, uint32_t now, bool linked = true, int update = -1,
                   bool best = true, bool picture = false,
-                  const char *offer = "", bool missed = false) {
+                  const char *offer = "", bool missed = false, const Menu *menu = nullptr) {
   for (int portrait = 0; portrait < 2; portrait++) {
-    View view = {portrait ? 240 : 320, portrait ? 320 : 240, now, linked, picture, portrait ? 129 : 172, update, best, offer, missed};
+    View view = {portrait ? 240 : 320, portrait ? 320 : 240, now, linked, picture, portrait ? 129 : 172, update, best, offer, missed, menu};
     lgfx::LGFX_Sprite band;
     band.setColorDepth(16);
     band.createSprite(view.width, BAND);
@@ -217,6 +217,9 @@ static void screens(const char *out) {
   shoot(out, "16e-idle-longer", feed, 0);
   start("phase=idle\tbest=1:12,388\tbestTrack=Große Acht mit Schikane und Überfahrt 2027", 0);
   shoot(out, "16f-idle-longest", feed, 0);
+  Menu menu = {100, true, "Version 0.2.4", "192.168.178.120"}, off = {80, false, "Version 0.2.4", "kein WLAN"};
+  shoot(out, "18-menu", feed, 0, true, -1, true, false, "", false, &menu);
+  shoot(out, "18b-menu-off", feed, 0, true, -1, true, false, "", false, &off);
   shoot(out, "17-update", feed, 0, true, 42);
 }
 
@@ -227,6 +230,14 @@ static bool readAt(void *file, uint32_t position, uint8_t *into, size_t length) 
   if (position + length > from.size()) return false;
   memcpy(into, from.data() + position, length);
   return true;
+}
+
+static void menuTiles() {
+  CHECK(menuTile(320, 240, 80, 50) == Tile::Brightness);
+  CHECK(menuTile(320, 240, 240, 50) == Tile::Turn);
+  CHECK(menuTile(240, 320, 60, 220) == Tile::Best);
+  CHECK(menuTile(240, 320, 180, 220) == Tile::Close);
+  CHECK(menuTile(240, 320, 180, 310) == Tile::None);
 }
 
 static void pictures() {
@@ -262,6 +273,7 @@ static void pictures() {
 int main(int count, char **arguments) {
   protocol();
   pictures();
+  menuTiles();
   if (count > 1) screens(arguments[1]);
   printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
   return failures ? 1 : 0;

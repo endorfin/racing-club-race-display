@@ -2,11 +2,17 @@
 #include "race.h"
 #include "settings.h"
 
+struct Menu;
+
 void displayBegin(const Settings &settings);
 void displayApply(const Settings &settings);
 void displayBrightness(const Settings &settings);
 const char *displayPanel();
 // `update` is the progress of a running update, or -1.
-void displayRender(const Feed &feed, const Settings &settings, bool linked, int update, const char *offer, bool missed);
+void displayRender(const Feed &feed, const Settings &settings, bool linked, int update, const char *offer, bool missed,
+                   const Menu *menu);
 // Whether the screen shows that an update can be installed.
 bool displayOffers();
+bool displayIdle();
+int displayWidth();
+int displayHeight();

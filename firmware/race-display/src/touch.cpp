@@ -11,6 +11,10 @@
 
 #define PRESSURE_1 0xB0
 #define PRESSURE_2 0xC0
+#define ACROSS 0x90
+#define DOWN 0xD0
+#define EDGE_LOW 240
+#define EDGE_HIGH 3800
 #define PRESSED_MIN 200
 #define POLL_MS 20
 #define TAP_MS 60
@@ -40,10 +44,15 @@ static int measure(uint8_t command) {
 }
 
 // Without a touch chip the pins float, so the line for "touched" alone proves nothing.
-static bool pressed() {
+static bool pressed(int &across, int &along) {
   if (digitalRead(TOUCHED) != LOW) return false;
   digitalWrite(SELECT, LOW);
   int first = measure(PRESSURE_1), second = measure(PRESSURE_2);
+  // The first value after the pressure is still settling.
+  measure(ACROSS);
+  across = measure(ACROSS);
+  measure(DOWN);
+  along = measure(DOWN);
   digitalWrite(SELECT, HIGH);
   return first > PRESSED_MIN && first < 4000 && second > first && second < 4095;
 }
@@ -60,13 +69,27 @@ void touchBegin() {
   digitalWrite(SELECT, HIGH);
 }
 
-bool touchTapped() {
+static int scaled(int value, int size, bool flipped) {
+  int at = constrain((value - EDGE_LOW) * size / (EDGE_HIGH - EDGE_LOW), 0, size - 1);
+  return flipped ? size - 1 - at : at;
+}
+
+bool touchTapped(uint8_t orientation, int width, int height, int &x, int &y) {
+  static int32_t acrossSum, alongSum;
+  static int samples;
   static uint32_t polledAt, downAt;
   static bool down;
   uint32_t now = millis();
   if (now - polledAt < POLL_MS) return false;
   polledAt = now;
-  bool held = pressed();
+  int across, along;
+  bool held = pressed(across, along);
+  if (held && !down) acrossSum = alongSum = samples = 0;
+  if (held) {
+    acrossSum += across;
+    alongSum += along;
+    samples++;
+  }
   if (held == down) return false;
   down = held;
   if (down) {
@@ -74,5 +97,12 @@ bool touchTapped() {
     return false;
   }
   uint32_t lasted = now - downAt;
-  return lasted >= TAP_MS && lasted <= TAP_MAX_MS;
+  if (lasted < TAP_MS || lasted > TAP_MAX_MS) return false;
+  across = acrossSum / samples;
+  along = alongSum / samples;
+  bool upright = orientation & 1;
+  x = scaled(upright ? along : across, width, orientation < 2);
+  y = scaled(upright ? across : along, height, orientation == 0 || orientation == 3);
+  printf("touch: %d,%d raw %d,%d\r\n", x, y, across, along);
+  return true;
 }

@@ -8,6 +8,7 @@
 #include "src/network.h"
 #include "src/pictures.h"
 #include "src/race.h"
+#include "src/screens.h"
 #include "src/settings.h"
 #include "src/touch.h"
 #include "src/update.h"
@@ -23,12 +24,15 @@
 #define SERIAL_MAX 400
 #define FRAME_MS 100
 #define LOGO_MS 2000
+#define MENU_MS (20 * 1000UL)
 #define FORGET_MS (10 * 60 * 1000UL)
 
 static Settings settings;
 static Feed feed;
 static bool updating;
 static bool bluetoothPaused;
+static bool menuOpen;
+static uint32_t menuAt;
 static uint32_t lostAt;
 static uint32_t frameAt;
 
@@ -216,6 +220,11 @@ static void takeActions() {
   }
 }
 
+static void nextBrightness() {
+  settings.brightness = settings.brightness >= 100 ? 10 : settings.brightness + 10;
+  displayBrightness(settings);
+}
+
 static void followButton() {
   static bool wasDown = false;
   static uint32_t changedAt = 0;
@@ -224,9 +233,33 @@ static void followButton() {
   changedAt = millis();
   wasDown = down;
   if (!down) return;
-  settings.brightness = settings.brightness >= 100 ? 10 : settings.brightness + 10;
+  nextBrightness();
   settingsSave(settings);
-  displayApply(settings);
+}
+
+static void useMenu(Tile tile) {
+  if (tile == Tile::None) return;
+  if (tile == Tile::Close) {
+    menuOpen = false;
+    return;
+  }
+  if (tile == Tile::Brightness) nextBrightness();
+  if (tile == Tile::Best) settings.best = !settings.best;
+  if (tile == Tile::Turn) {
+    settings.orientation = (settings.orientation + 1) & 3;
+    displayApply(settings);
+  }
+  settingsSave(settings);
+}
+
+static void followTouch() {
+  if (menuOpen && (!displayIdle() || millis() - menuAt > MENU_MS)) menuOpen = false;
+  int x, y;
+  if (!touchTapped(settings.orientation, displayWidth(), displayHeight(), x, y)) return;
+  menuAt = millis();
+  if (menuOpen) return useMenu(menuTile(displayWidth(), displayHeight(), x, y));
+  if (displayOffers()) updateInstall();
+  else if (displayIdle() && !updateOffer()[0]) menuOpen = true;
 }
 
 // The last standings stay when the app is gone for a moment, but not for good.
@@ -294,10 +327,7 @@ void loop() {
   while (!updating && bluetoothTake(command)) carryOut(command, true);
   takeActions();
   followButton();
-  if (touchTapped()) {
-    printf("touch: tap\r\n");
-    if (displayOffers()) updateInstall();
-  }
+  followTouch();
   bool demo = demoRun(feed, millis());
   followConnection(demo);
   networkLoop(bluetoothConnected());
@@ -305,7 +335,9 @@ void loop() {
   followUpdate();
   if (millis() > LOGO_MS && millis() - frameAt >= FRAME_MS) {
     frameAt = millis();
-    displayRender(feed, settings, bluetoothConnected() || demo, updating ? updateProgress() : -1, updateOffer(), updateMissed());
+    Menu menu = {settings.brightness, settings.best, "Version " VERSION, networkConnected() ? networkIp() : "kein WLAN"};
+    displayRender(feed, settings, bluetoothConnected() || demo, updating ? updateProgress() : -1, updateOffer(),
+                  updateMissed(), menuOpen ? &menu : nullptr);
   }
   publish();
   delay(5);

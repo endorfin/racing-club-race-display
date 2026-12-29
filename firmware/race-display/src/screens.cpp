@@ -54,7 +54,10 @@ static int height;
 
 constexpr uint32_t WHITE = 0xFFFFFF, INK = 0x171717, TEXT = 0xE5E5E5, MUTED = 0xA1A1A1, LINE = 0x292929,
                    OWN = 0x404040, PINK = 0xE12AFB, RED = 0xFB2C36, GREEN = 0x00C951, YELLOW = 0xFDC700,
-                   BLUE = 0x2B7FFF, OFF = 0x202020;
+                   BLUE = 0x2B7FFF, OFF = 0x202020, TILE = 0x2C2C2C;
+
+#define TILE_GAP 6
+#define MENU_FOOT 24
 
 #define LOAD(name) name.load(font_##name)
 
@@ -306,6 +309,50 @@ static void drawIdle(const Race &race, const View &view) {
   }
 }
 
+static int tileWidth(int all) { return (all - 3 * TILE_GAP) / 2; }
+static int tileHeight(int all) { return (all - MENU_FOOT - 3 * TILE_GAP) / 2; }
+
+Tile menuTile(int width, int height, int x, int y) {
+  if (y >= height - MENU_FOOT) return Tile::None;
+  bool right = x >= width / 2, below = y >= (height - MENU_FOOT) / 2;
+  if (below) return right ? Tile::Close : Tile::Best;
+  return right ? Tile::Turn : Tile::Brightness;
+}
+
+static void turnIcon(int x, int y) {
+  y -= top;
+  band->fillArc(x, y, 18, 13, -45, 225, WHITE);
+  band->fillTriangle(x + 2, y - 19, x + 18, y - 17, x + 12, y - 3, WHITE);
+}
+
+static void closeIcon(int x, int y) {
+  y -= top;
+  band->drawWideLine(x - 11, y - 11, x + 11, y + 11, 2.5f, INK);
+  band->drawWideLine(x + 11, y - 11, x - 11, y + 11, 2.5f, INK);
+}
+
+static void drawMenu(const Menu &menu) {
+  int w = tileWidth(width), h = tileHeight(height);
+  char brightness[8];
+  snprintf(brightness, sizeof brightness, "%d %%", menu.brightness);
+  static const char *const labels[] = {"Helligkeit", "Ausrichtung", "Bestzeit", "Fertig"};
+  for (int i = 0; i < 4; i++) {
+    int x = TILE_GAP + i % 2 * (w + TILE_GAP), y = TILE_GAP + i / 2 * (h + TILE_GAP);
+    if (!visible(y, h)) continue;
+    bool close = i == 3;
+    int middle = x + w / 2, sign = y + h / 2 - 10;
+    band->fillRoundRect(x, y - top, w, h, 6, close ? WHITE : TILE);
+    text(label15, labels[i], middle, y + h - 18, close ? INK : MUTED, lgfx::middle_center);
+    if (i == 0) text(time34, brightness, middle, sign, WHITE, lgfx::middle_center);
+    if (i == 1) turnIcon(middle, sign);
+    if (i == 2) text(time34, menu.best ? "An" : "Aus", middle, sign, menu.best ? WHITE : MUTED, lgfx::middle_center);
+    if (close) closeIcon(middle, sign);
+  }
+  int foot = height - MENU_FOOT / 2 - 1;
+  text(label15, menu.version, TILE_GAP + 2, foot, MUTED);
+  text(label15, menu.address, width - TILE_GAP - 2, foot, MUTED, lgfx::middle_right);
+}
+
 static void drawUpdate(const View &view) {
   char progress[8];
   snprintf(progress, sizeof progress, "%d %%", view.update);
@@ -320,6 +367,7 @@ void screensDraw(lgfx::LGFX_Sprite &into, int from, const Feed &feed, const View
   height = view.height;
   into.fillScreen(0);
   if (view.update >= 0) return drawUpdate(view);
+  if (view.menu) return drawMenu(*view.menu);
   switch (feedScreen(feed, view.now)) {
     case Screen::Table:
       return drawTable(feed.live, view.now - feed.phaseSince, view);

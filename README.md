@@ -37,6 +37,8 @@ Speichere sie als JPEG, nicht „progressiv“ und höchstens 2000 Pixel breit u
 
 Die Adresse steht im Router unter `Race-Display`. Dort stellst du Ausrichtung, Helligkeit und Bestzeit im Leerlauf ein und testest die Anzeige. Ist das Bild gespiegelt oder sind die Farben falsch, hilft „Bild stimmt nicht?“.
 
+Liegt kein Update vor, öffnet ein Tipp auf den Bildschirm im Leerlauf Helligkeit, Ausrichtung und Bestzeit direkt am Display. Dort stehen auch Version und Adresse.
+
 Die BOOT-Taste schaltet die Helligkeit in 10-%-Schritten weiter.
 
 Das WLAN ist nur für diese Seite und für Updates nötig. Ohne WLAN öffnet das Display ein eigenes zur Einrichtung, bis sich der Racing Club per Bluetooth verbindet.
