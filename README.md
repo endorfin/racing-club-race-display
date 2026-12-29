@@ -22,7 +22,8 @@ Ein Race Monitor im Maßstab 1:50, geschraubt oder gesteckt, mit 18650-Shield od
 - [In 3D ansehen und Druckdateien laden](https://endorfin.github.io/racing-club-race-display/case/)
 - [Druckanleitung](https://endorfin.github.io/racing-club-race-display/case/print/)
 
-Das Gehäuse ist noch nicht testgedruckt, druck deshalb zuerst den Testrahmen.
+> [!WARNING]
+> **Das Gehäuse ist noch nicht testgedruckt, druck deshalb zuerst den Testrahmen.**
 
 Die Dateien entstehen aus `case/`: `uv run --no-project --python 3.12 --with build123d python case/model.py`.
 
