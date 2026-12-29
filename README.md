@@ -13,7 +13,16 @@ Ein kleines Display für den [Carrera Hybrid Racing Club](https://carrera-hybrid
 
 Zum ersten Aufspielen öffnest du die [Flash-Seite](https://endorfin.github.io/racing-club-race-display/) in Chrome oder Edge. Danach bekommt das Display Updates über seine Seite im WLAN.
 
-Dazu gibt es ein Gehäuse zum Selberdrucken: [in 3D ansehen und Druckdateien laden](https://endorfin.github.io/racing-club-race-display/case/), [Druckanleitung](https://endorfin.github.io/racing-club-race-display/case/print/). Es ist noch nicht testgedruckt, druck deshalb zuerst den Testrahmen.
+## Gehäuse zum Selberdrucken
+
+Ein Race Monitor im Maßstab 1:50, geschraubt oder gesteckt, mit 18650-Shield oder LiPo.
+
+[![Gehäuse von vorn mit Rangliste, von hinten mit 18650-Shield, in Einzelteilen und von hinten mit LiPo in der Plattform](docs/case.webp)](https://endorfin.github.io/racing-club-race-display/case/)
+
+- [In 3D ansehen und Druckdateien laden](https://endorfin.github.io/racing-club-race-display/case/)
+- [Druckanleitung](https://endorfin.github.io/racing-club-race-display/case/print/)
+
+Das Gehäuse ist noch nicht testgedruckt, druck deshalb zuerst den Testrahmen.
 
 Die Dateien entstehen aus `case/`: `uv run --no-project --python 3.12 --with build123d python case/model.py`.
 
