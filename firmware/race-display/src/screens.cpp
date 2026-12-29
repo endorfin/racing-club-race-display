@@ -123,10 +123,11 @@ static void spaced(Font &font, const char *content, int y, int spacing, uint32_t
 
 static void header(const char *title, const char *info, bool linked) {
   if (!visible(0, 30)) return;
-  box(0, 0, width, 30, linked ? WHITE : MUTED);
-  text(title18, title, 8, 15, INK);
+  uint32_t ink = linked ? WHITE : MUTED;
+  box(0, 29, width, 1, ink);
+  text(title18, title, 8, 15, ink);
   int space = width - 24 - widthOf(title18, title);
-  fitted(info18, linked ? info : "getrennt", width - 8, 15, space, INK, lgfx::middle_right);
+  fitted(info18, linked ? info : "getrennt", width - 8, 15, space, ink, lgfx::middle_right);
 }
 
 static void clockText(char *into, size_t size, int32_t left) {

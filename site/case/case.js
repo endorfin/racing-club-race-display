@@ -70,9 +70,9 @@ function raceScreen() {
   c.fillStyle = '#000'
   c.fillRect(0, 0, 960, 720)
   c.fillStyle = '#fff'
-  c.fillRect(0, 0, 960, 90)
-  text('RENNEN', 24, 48, { font: `italic ${bold}`, color: GLASS })
-  text('3/10', 934, 48, { font: bold, color: GLASS, align: 'right' })
+  c.fillRect(0, 87, 960, 3)
+  text('RENNEN', 24, 45, { font: `italic ${bold}`, color: '#fff' })
+  text('3/10', 934, 45, { font: bold, color: '#fff', align: 'right' })
   rows.forEach(([name, gap], i) => {
     const y = 90 + i * 105
     if (i === 2) {
