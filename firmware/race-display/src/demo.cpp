@@ -16,20 +16,20 @@ struct Step {
 static const Step STEPS[] = {
     {0, "CMD_STATE:phase=lobby\trounds=10\trows=6\tbest=8,388",
      "CMD_ROWS:1\tMika\tLeader\t\x1e" "2\tJürgen\t+0,842\tf\x1e" "3\tTom\t+1,317\to\x1e" "4\tAyşe\t+2,905\t\x1e" "5\tBjörn\t+4,118\t\x1e" "6\tLea\t+1 Rd.\t"},
-    {4000, "CMD_STATE:phase=start", "CMD_COUNTDOWN_SET:0000000"},
-    {5000, "", "CMD_COUNTDOWN_SET:1000000"},
-    {6000, "", "CMD_COUNTDOWN_SET:1100000"},
-    {7000, "", "CMD_COUNTDOWN_SET:1110000"},
-    {8000, "", "CMD_COUNTDOWN_SET:1111000"},
-    {9000, "", "CMD_COUNTDOWN_SET:1111100"},
-    {10000, "CMD_STATE:phase=race\tround=1", "CMD_COUNTDOWN_SET:0000010"},
-    {14000, "CMD_STATE:round=2", "CMD_ROWS:1\tJürgen\tLeader\tf\x1e" "2\tMika\t+0,311\t"},
-    {17000, "CMD_STATE:phase=ended", "CMD_ROWS:1\tJürgen\t1:26,4\tf"},
-    {21000, "CMD_STATE:phase=training\tlap=11\ttime=8,402\tnote=+0,014", ""},
-    {24000, "CMD_STATE:lap=12\ttime=8,388\tnote=Bestzeit\ttop=1", ""},
-    {27000, "CMD_STATE:phase=idle", ""},
+    {4000, "CMD_STATE:phase=start\twait=4000", "CMD_COUNTDOWN_SET:0000000"},
+    {8000, "", "CMD_COUNTDOWN_SET:1000000"},
+    {9000, "", "CMD_COUNTDOWN_SET:1100000"},
+    {10000, "", "CMD_COUNTDOWN_SET:1110000"},
+    {11000, "", "CMD_COUNTDOWN_SET:1111000"},
+    {12000, "", "CMD_COUNTDOWN_SET:1111100"},
+    {13000, "CMD_STATE:phase=race\tround=1", "CMD_COUNTDOWN_SET:0000010"},
+    {17000, "CMD_STATE:round=2", "CMD_ROWS:1\tJürgen\tLeader\tf\x1e" "2\tMika\t+0,311\t"},
+    {20000, "CMD_STATE:phase=ended", "CMD_ROWS:1\tJürgen\t1:26,4\tf"},
+    {24000, "CMD_STATE:phase=training\tlap=11\ttime=8,402\tnote=+0,014", ""},
+    {27000, "CMD_STATE:lap=12\ttime=8,388\tnote=Bestzeit\ttop=1", ""},
+    {30000, "CMD_STATE:phase=idle", ""},
 };
-#define END_MS 37000
+#define END_MS 40000
 
 static void put(Feed &feed, const char *command, uint32_t now) {
   char line[256];

@@ -191,6 +191,14 @@ static void lamps(int lit, uint32_t color) {
   }
 }
 
+static void drawWait(const Race &race, uint32_t now) {
+  int32_t wait = raceWait(race, now);
+  if (!wait) return;
+  char seconds[8];
+  snprintf(seconds, sizeof seconds, "%d", (int)((wait + 999) / 1000));
+  text(time92, seconds, width / 2, 30 + (height - 30) / 2, WHITE, lgfx::middle_center);
+}
+
 static void drawLights(const Feed &feed, const View &view) {
   const Lights &lights = feed.lights;
   char info[16];
@@ -201,7 +209,10 @@ static void drawLights(const Feed &feed, const View &view) {
   }
   bool green = lights.on && lights.green && lights.red == 0;
   header(green ? "LOS!" : "START", info, view.linked);
-  if (!lights.on) return lamps(0, OFF);
+  if (!lights.on || (!lights.red && !lights.green && !lights.blue)) {
+    lamps(0, OFF);
+    return drawWait(feed.live, view.now);
+  }
   if (green) return lamps(5, GREEN);
   if (lights.blue) return lamps(5, BLUE);
   lamps(lights.red, lights.green ? YELLOW : RED);

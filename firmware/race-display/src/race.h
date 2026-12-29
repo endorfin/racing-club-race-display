@@ -24,6 +24,8 @@ struct Race {
   int32_t left;
   uint32_t leftAt;
   bool counting;
+  int32_t wait;
+  uint32_t waitAt;
   bool falseStart;
   char track[33];
   char best[13];
@@ -56,4 +58,5 @@ void feedReset(Feed &feed, uint32_t now);
 const char *feedCommand(Feed &feed, char *line, uint32_t now);
 Screen feedScreen(const Feed &feed, uint32_t now);
 int32_t raceLeft(const Race &race, uint32_t now);
+int32_t raceWait(const Race &race, uint32_t now);
 void copyText(char *into, int size, const char *from);

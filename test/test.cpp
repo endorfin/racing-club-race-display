@@ -77,6 +77,15 @@ static void protocol() {
   send(feed, "CMD_COMMIT:1", 0xFFFFFF00u);
   CHECK(raceLeft(feed.live, 744) == 4000);
 
+  send(feed, "CMD_STATE:wait=15000", 1000);
+  send(feed, "CMD_COMMIT:1", 1000);
+  CHECK(raceWait(feed.live, 1000) == 15000);
+  CHECK(raceWait(feed.live, 11500) == 4500);
+  CHECK(raceWait(feed.live, 16000) == 0 && raceWait(feed.live, 90000) == 0);
+  send(feed, "CMD_STATE:wait=0", 2000);
+  send(feed, "CMD_COMMIT:1", 2000);
+  CHECK(raceWait(feed.live, 2000) == 0);
+
   send(feed, "CMD_STATE:flag=yellow");
   send(feed, "CMD_COMMIT:1");
   CHECK(feedScreen(feed, 0) == Screen::Flag);
@@ -141,6 +150,11 @@ static void screens(const char *out) {
   shoot(out, "01-lobby", feed, 0);
   start("phase=lobby\ttrack=Nordkurve", 12);
   shoot(out, "02-lobby-page2", feed, 5500);
+  start("phase=start\trounds=10\twait=15000", 0);
+  send(feed, "CMD_SET_IDLE");
+  shoot(out, "02b-wait", feed, 0);
+  shoot(out, "02c-wait-end", feed, 14500);
+  shoot(out, "02d-wait-over", feed, 15000);
   start("phase=start\trounds=10", 0);
   send(feed, "CMD_COUNTDOWN_SET:1110000");
   shoot(out, "03-start", feed, 0);

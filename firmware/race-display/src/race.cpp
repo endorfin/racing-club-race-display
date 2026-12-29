@@ -88,6 +88,9 @@ static void setField(Race &race, const char *key, const char *value, uint32_t no
     race.left = raceLeft(race, now);
     race.leftAt = now;
     race.counting = is(value, "run");
+  } else if (is(key, "wait")) {
+    race.wait = number(value, 3600 * 1000);
+    race.waitAt = now;
   } else if (is(key, "track")) copyText(race.track, sizeof race.track, value);
   else if (is(key, "best")) copyText(race.best, sizeof race.best, value);
   else if (is(key, "lap")) race.lap = number(value, 9999);
@@ -182,11 +185,17 @@ const char *feedCommand(Feed &feed, char *line, uint32_t now) {
   return nullptr;
 }
 
+static int32_t remaining(int32_t from, uint32_t since, uint32_t now) {
+  uint32_t passed = now - since;
+  return passed >= (uint32_t)from ? 0 : from - (int32_t)passed;
+}
+
 int32_t raceLeft(const Race &race, uint32_t now) {
   if (race.left < 0 || !race.counting) return race.left;
-  uint32_t passed = now - race.leftAt;
-  return passed >= (uint32_t)race.left ? 0 : race.left - (int32_t)passed;
+  return remaining(race.left, race.leftAt, now);
 }
+
+int32_t raceWait(const Race &race, uint32_t now) { return remaining(race.wait, race.waitAt, now); }
 
 Screen feedScreen(const Feed &feed, uint32_t now) {
   const Race &race = feed.live;

@@ -54,6 +54,7 @@ Antwortet das Display mit `MSG_COMMIT:RESEND`, ging ein Paket verloren: `CMD_CLE
 | `rows`                  | Anzahl der Zeilen                                                   |
 | `round`, `rounds`       | Runde und Rundenzahl                                                |
 | `left`, `clock`         | Restzeit in ms, `run` oder `hold`; das Display zählt selbst weiter  |
+| `wait`                  | Vorlauf vor der Ampel in ms, `0` = keiner; das Display zählt selbst herunter |
 | `flag`                  | `none`, `yellow`, `red`                                             |
 | `false`                 | `1` = Frühstart                                                     |
 | `track`                 | Name der Strecke                                                    |
