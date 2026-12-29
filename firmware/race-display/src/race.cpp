@@ -4,6 +4,7 @@
 #include <string.h>
 
 #define GREEN_MS 2000
+#define LAP_MS 2000
 
 static uint32_t decode(const char *&c) {
   uint8_t first = *c++;
@@ -98,6 +99,10 @@ static void setField(Race &race, const char *key, const char *value, uint32_t no
   else if (is(key, "time")) copyText(race.lapTime, sizeof race.lapTime, value);
   else if (is(key, "note")) copyText(race.lapNote, sizeof race.lapNote, value);
   else if (is(key, "top")) race.lapBest = is(value, "1");
+  else if (is(key, "place")) race.place = number(value, 9999);
+  else if (is(key, "placeTime")) copyText(race.placeTime, sizeof race.placeTime, value);
+  else if (is(key, "placeNote")) copyText(race.placeNote, sizeof race.placeNote, value);
+  else if (is(key, "placeFinal")) race.placeFinal = is(value, "1");
   else if (is(key, "rows")) race.rowCount = number(value, ROWS_MAX);
 }
 
@@ -129,6 +134,7 @@ static const char *commit(Feed &feed, const char *packets, uint32_t now) {
   feed.packets = 0;
   if (!whole) return "MSG_COMMIT:RESEND";
   if (feed.live.phase != feed.staged.phase) feed.phaseSince = now;
+  if (feed.live.lap != feed.staged.lap) feed.lapSince = now;
   feed.live = feed.staged;
   return "MSG_COMMIT:OK";
 }
@@ -210,7 +216,7 @@ Screen feedScreen(const Feed &feed, uint32_t now) {
     case Phase::Ended:
       return Screen::Table;
     case Phase::Training:
-      return Screen::Training;
+      return race.place && now - feed.lapSince >= LAP_MS ? Screen::Place : Screen::Training;
     case Phase::Start:
       return Screen::Lights;
     case Phase::Lobby:

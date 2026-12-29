@@ -77,8 +77,13 @@ Antwortet das Display mit `MSG_COMMIT:RESEND`, ging ein Paket verloren: `CMD_CLE
 | `false`                 | `1` = Frühstart                                                     |
 | `track`                 | Name der Strecke                                                    |
 | `best`, `bestTrack`     | eigene Bestzeit für den Leerlauf und ihre Strecke                   |
-| `lap`, `time`, `note`   | Training: Rundennummer, Zeit, Zeile darunter                        |
-| `top`                   | Training: `1` = Bestzeit, grüner Grund                              |
+| `lap`, `time`, `note`   | `training`: Rundennummer, Zeit, Zeile darunter                      |
+| `top`                   | `training`: `1` = Bestzeit, grüner Grund                            |
+| `place`                 | `training`: eigener Platz, erscheint 2 s nach jeder neuen `lap`; `0` = keiner, die Runde bleibt stehen |
+| `placeTime`, `placeNote` | Abstand und Zeile darunter, zum Beispiel `hinter Mika`              |
+| `placeFinal`            | `1` = im Ziel, `placeTime` ist dann die Gesamtzeit                  |
+
+`training` gilt auch für ein Rennen, das man allein fährt.
 
 Reißt die Verbindung ab, bleibt der letzte Stand mit dem Hinweis „getrennt“ stehen, nach zehn Minuten folgt der Leerlauf.
 

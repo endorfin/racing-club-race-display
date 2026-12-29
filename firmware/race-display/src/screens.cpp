@@ -46,7 +46,7 @@ struct Font {
   }
 };
 
-static Font title18, info18, pos20, name20, gap17, label22, label15, time34, time50, time60, time72, time92;
+static Font title18, info18, pos20, name20, gap17, label22, label15, time34, time50, time60, time72, time92, place130;
 static lgfx::LGFX_Sprite *band;
 static int top;
 static int width;
@@ -74,6 +74,7 @@ void screensBegin() {
   LOAD(time60);
   LOAD(time72);
   LOAD(time92);
+  LOAD(place130);
 }
 
 static bool visible(int y, int h) { return y < top + BAND && y + h > top; }
@@ -254,6 +255,21 @@ static void drawTraining(const Race &race, const View &view) {
   if (!view.linked) text(label15, "getrennt", width / 2, height - 14, ink, lgfx::middle_center);
 }
 
+static void drawPlace(const Race &race, const View &view) {
+  bool portrait = height > width;
+  int middle = height / 2, below = middle + (portrait ? 72 : 60);
+  const char *label = race.placeFinal ? "Im Ziel auf Platz" : "Platz";
+  text(label22, label, width / 2, middle - (portrait ? 104 : 90), TEXT, lgfx::middle_center);
+  char number[6];
+  snprintf(number, sizeof number, "%u", race.place);
+  Font &font = strlen(number) > 2 ? time92 : place130;
+  text(font, number, width / 2, middle - (portrait ? 26 : 18), WHITE, lgfx::middle_center);
+  const char *note = view.linked ? race.placeNote : "getrennt";
+  bool twoLines = race.placeTime[0] && note[0];
+  text(time34, race.placeTime, width / 2, twoLines ? below : below + 8, TEXT, lgfx::middle_center);
+  fitted(name20, note, width / 2, twoLines ? below + 32 : below + 8, width - 16, TEXT, lgfx::middle_center, "...");
+}
+
 int captionHeight(const Race &race, const View &view) {
   if (!view.best || !race.best[0]) return 0;
   return view.height > view.width ? 124 : 60;
@@ -380,6 +396,8 @@ void screensDraw(lgfx::LGFX_Sprite &into, int from, const Feed &feed, const View
       return drawFlag(feed.live, view);
     case Screen::Training:
       return drawTraining(feed.live, view);
+    case Screen::Place:
+      return drawPlace(feed.live, view);
     default:
       return drawIdle(feed.live, view);
   }

@@ -76,13 +76,14 @@ def fonts():
         'pos20': (bold, 20, DIGITS),
         'name20': (inter(700), 20, LATIN),
         'gap17': (regular, 17, ASCII),
-        'label22': (inter(600), 22, only('Runde Training Update 0123456789/:·')),
+        'label22': (inter(600), 22, only('Runde Training Update Im Ziel auf Platz 0123456789/:·')),
         'label15': (inter(600), 15, LATIN),
         'time34': (bold, 34, ASCII),
         'time50': (bold, 50, DIGITS),
         'time60': (bold, 60, DIGITS),
         'time72': (bold, 72, DIGITS),
         'time92': (bold, 92, DIGITS),
+        'place130': (bold, 130, only('0123456789')),
     }
     total = 0
     with open(os.path.join(OUT, 'fonts.h'), 'w') as f:

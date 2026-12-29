@@ -7,7 +7,7 @@
 
 enum class Phase : uint8_t { Idle, Lobby, Start, Race, Ended, Training };
 enum class Flag : uint8_t { None, Yellow, Red };
-enum class Screen : uint8_t { Idle, Table, Lights, Flag, Training };
+enum class Screen : uint8_t { Idle, Table, Lights, Flag, Training, Place };
 
 struct Row {
   char name[33];
@@ -34,6 +34,10 @@ struct Race {
   char lapTime[13];
   char lapNote[17];
   bool lapBest;
+  uint16_t place;
+  char placeTime[13];
+  char placeNote[41];
+  bool placeFinal;
   uint8_t rowCount;
   Row rows[ROWS_MAX];
 };
@@ -52,6 +56,7 @@ struct Feed {
   Lights lights;
   uint16_t packets;
   uint32_t phaseSince;
+  uint32_t lapSince;
 };
 
 void feedReset(Feed &feed, uint32_t now);
