@@ -30,7 +30,7 @@ class Display : public lgfx::LGFX_Device {
     wires.spi_mode = 0;
     wires.spi_3wire = false;
     wires.freq_write = 40000000;
-    wires.freq_read = 16000000;
+    wires.freq_read = 8000000;
     wires.dma_channel = SPI_DMA_CH_AUTO;
     wires.pin_sclk = 14;
     wires.pin_mosi = 13;
@@ -44,6 +44,8 @@ class Display : public lgfx::LGFX_Device {
     size.panel_width = 240;
     size.panel_height = 320;
     size.invert = inverted;
+    // The boards with an ILI9341 show everything turned by 180 degrees.
+    size.offset_rotation = choice == PanelChoice::ILI9341 ? 2 : 0;
     size.bus_shared = false;
     panel.config(size);
     auto lamp = light.config();
@@ -62,13 +64,12 @@ class Display : public lgfx::LGFX_Device {
     init();
   }
 
-  // The answer may be shifted by the dummy bits before it, so look at every bit position.
+  // An ILI9341 answers 0x04 with zeros, an ST7789 with 85 85 52 or 81 81 B3. The 9341 in 0xD3 does not come
+  // over SPI: read in one go, that register is zero on both.
   bool isIli9341() {
-    uint32_t answer = __builtin_bswap32(panel()->readCommand(0xD3, 0, 4));
-    for (int shift = 0; shift <= 16; shift++) {
-      if ((answer >> shift & 0xFFFF) == 0x9341) return true;
-    }
-    return false;
+    uint32_t id = panel()->readCommand(0x04, 0, 3), status = panel()->readCommand(0x09, 0, 3);
+    ::printf("display: id %06x, status %06x\r\n", id, status);
+    return (id & 0xFF) == 0 && status != 0;
   }
 };
 

@@ -36,7 +36,7 @@ Speichere sie als JPEG, nicht „progressiv“ und höchstens 2000 Pixel breit u
 
 ## Die Seite des Renndisplays
 
-Die Adresse steht im Router unter `Race-Display`. Dort stellst du Ausrichtung, Helligkeit und Bestzeit im Leerlauf ein und testest die Anzeige. Ist das Bild gespiegelt oder sind die Farben falsch, hilft „Bild stimmt nicht?“.
+Die Adresse steht im Router unter `Race-Display`. Dort stellst du Ausrichtung, Helligkeit und Bestzeit im Leerlauf ein und testest die Anzeige. Bleibt der Bildschirm weiß, ist das Bild gespiegelt oder sind die Farben falsch, hilft „Bild stimmt nicht?“.
 
 Liegt kein Update vor, öffnet ein Tipp auf das Logo im Leerlauf Helligkeit, Ausrichtung und Bestzeit direkt am Display. Laufen gerade Bilder, führt der erste Tipp zum Logo; nach 20 Sekunden ohne Eingabe geht es mit den Bildern weiter. Dort stehen auch Version und Adresse.
 
