@@ -202,12 +202,21 @@ static void drawTable(const Race &race, uint32_t shown, const View &view) {
   }
 }
 
-static void lamps(int lit, uint32_t color) {
-  int r = width * 3 / 40, gap = width / 40, edge = (width - 10 * r - 4 * gap) / 2, y = 30 + (height - 30) / 2;
-  if (!visible(y - r - 1, 2 * r + 2)) return;
-  for (int i = 0; i < 5; i++) {
-    band->fillSmoothCircle(edge + r + i * (2 * r + gap), y - top, r, i < lit ? color : OFF);
+// The first `lit` of the colors, in two rows.
+static void lampRows(const uint32_t *colors, int count, int lit) {
+  bool portrait = height > width, four = count == 4;
+  int r = four ? (portrait ? 24 : 32) : portrait ? 19 : 26;
+  int step = 2 * r + (four ? (portrait ? 9 : 12) : portrait ? 7 : 8);
+  int left = (width - (count - 1) * step) / 2, y = 30 + (height - 30 - step) / 2;
+  for (int row = 0; row < 2; row++, y += step) {
+    if (!visible(y - r - 1, 2 * r + 2)) continue;
+    for (int i = 0; i < count; i++) band->fillSmoothCircle(left + i * step, y - top, r, i < lit ? colors[i] : OFF);
   }
+}
+
+static void lamps(const Race &race, int lit, uint32_t color) {
+  uint32_t colors[] = {color, color, color, color, color};
+  lampRows(colors, race.lamps == 4 ? 4 : 5, lit);
 }
 
 static void drawWait(const Race &race, uint32_t now) {
@@ -219,29 +228,35 @@ static void drawWait(const Race &race, uint32_t now) {
 }
 
 static void drawLights(const Feed &feed, const View &view) {
+  static const uint32_t CHOST[] = {RED, RED, YELLOW, GREEN};
+  const Race &race = feed.live;
   const Lights &lights = feed.lights;
   char info[16];
-  lengthInfo(info, sizeof info, feed.live);
-  if (feed.live.falseStart) {
+  lengthInfo(info, sizeof info, race);
+  if (race.falseStart) {
     header("FRÜHSTART", info);
-    return lamps(5, RED);
+    return lamps(race, 5, RED);
   }
   bool green = lights.on && lights.green && lights.red == 0;
   header(green ? "LOS!" : "START", info);
   if (!lights.on || (!lights.red && !lights.green && !lights.blue)) {
-    lamps(0, OFF);
-    return drawWait(feed.live, view.now);
+    lamps(race, 0, OFF);
+    return drawWait(race, view.now);
   }
-  if (green) return lamps(5, GREEN);
-  if (lights.blue) return lamps(5, BLUE);
-  lamps(lights.red, lights.green ? YELLOW : RED);
+  if (race.lamps == 4 && !lights.blue) {
+    int red = lights.red > 2 ? 2 : lights.red;
+    return lampRows(CHOST, 4, green ? 4 : lights.green ? 3 : red);
+  }
+  if (green) return lamps(race, 5, GREEN);
+  if (lights.blue) return lamps(race, 5, BLUE);
+  lamps(race, lights.red, lights.green ? YELLOW : RED);
 }
 
 static void drawFlag(const Race &race, const View &view) {
   bool yellow = race.flag == Flag::Yellow;
   header(yellow ? "GELBE FLAGGE" : "ROTE FLAGGE", "");
   bool lit = view.now / 500 % 2 == 0;
-  lamps(lit ? 5 : 0, yellow ? YELLOW : RED);
+  lamps(race, lit ? 5 : 0, yellow ? YELLOW : RED);
 }
 
 static void drawTraining(const Race &race, const View &view) {

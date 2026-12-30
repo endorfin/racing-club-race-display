@@ -75,6 +75,7 @@ Antwortet das Display mit `MSG_COMMIT:RESEND`, ging ein Paket verloren: `CMD_CLE
 | `wait`                  | Vorlauf vor der Ampel in ms, `0` = keiner; das Display zählt selbst herunter |
 | `flag`                  | `none`, `yellow`, `red`                                             |
 | `false`                 | `1` = Frühstart                                                     |
+| `lamps`                 | `4` = Ampel des CHOST: Rot, Rot, Gelb, Grün, jede bleibt an; sonst fünf Lampen in einer Farbe |
 | `track`                 | Name der Strecke                                                    |
 | `best`, `bestTrack`     | eigene Bestzeit für den Leerlauf und ihre Strecke                   |
 | `lap`, `time`, `note`   | `training`: Rundennummer, Zeit, Zeile darunter                      |

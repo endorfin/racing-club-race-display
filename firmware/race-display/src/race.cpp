@@ -80,6 +80,7 @@ static void setField(Race &race, const char *key, const char *value, uint32_t no
   if (is(key, "phase")) setPhase(race, value);
   else if (is(key, "flag")) race.flag = is(value, "yellow") ? Flag::Yellow : is(value, "red") ? Flag::Red : Flag::None;
   else if (is(key, "false")) race.falseStart = is(value, "1");
+  else if (is(key, "lamps")) race.lamps = number(value, 5);
   else if (is(key, "round")) race.round = number(value, 9999);
   else if (is(key, "rounds")) race.rounds = number(value, 9999);
   else if (is(key, "left")) {

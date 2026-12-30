@@ -232,6 +232,63 @@ static void shoot(const char *out, const char *name, const Feed &feed, uint32_t 
   }
 }
 
+// The lamps of both rows from the left, a dot for one that is off.
+static std::string lampsOf(const Feed &feed, uint32_t now = 0) {
+  static const struct { char letter; uint8_t r, g, b; } KNOWN[] = {
+      {'R', 0xFB, 0x2C, 0x36}, {'Y', 0xFD, 0xC7, 0}, {'G', 0, 0xC9, 0x51}, {'B', 0x2B, 0x7F, 0xFF}, {'.', 0x20, 0x20, 0x20}};
+  std::string found;
+  View view = {320, 240, now, true, false, 172, -1, true, "", false, nullptr, false};
+  lgfx::LGFX_Sprite band;
+  band.setColorDepth(16);
+  band.createSprite(view.width, BAND);
+  for (int y : {100, 170}) {
+    screensDraw(band, y / BAND * BAND, feed, view);
+    if (y > 100) found += ' ';
+    bool inside = false;
+    for (int x = 0; x < view.width; x++) {
+      uint16_t pixel = band.readPixel(x, y % BAND);
+      if (!pixel) inside = false;
+      for (auto &color : KNOWN) {
+        if (inside || pixel != lgfx::color565(color.r, color.g, color.b)) continue;
+        found += color.letter;
+        inside = true;
+      }
+    }
+  }
+  return found;
+}
+
+static void lights() {
+  static Feed feed;
+  feedReset(feed, 0);
+  auto show = [&](const char *state, const char *pattern) {
+    send(feed, std::string("CMD_STATE:") + state);
+    CHECK(send(feed, "CMD_COMMIT:1") == "MSG_COMMIT:OK");
+    if (*pattern) CHECK(send(feed, std::string("CMD_COUNTDOWN_SET:") + pattern) == "MSG_COUNTDOWN_SET:OK");
+    return lampsOf(feed);
+  };
+  CHECK(show("phase=start", "") == "..... .....");
+  CHECK(show("phase=start", "1110000") == "RRR.. RRR..");
+  CHECK(show("phase=start", "1111110") == "YYYYY YYYYY");
+  CHECK(show("phase=start", "0000001") == "BBBBB BBBBB");
+  CHECK(show("phase=start", "0000010") == "GGGGG GGGGG");
+  CHECK(show("false=1", "") == "RRRRR RRRRR");
+  CHECK(show("false=0\tflag=yellow", "") == "YYYYY YYYYY");
+
+  // The CHOST has two red lamps, a yellow and a green one, and each stays lit.
+  send(feed, "CMD_SET_IDLE");
+  CHECK(show("flag=none\tlamps=4", "") == ".... ....");
+  CHECK(show("phase=start", "0000000") == ".... ....");
+  CHECK(show("phase=start", "1000000") == "R... R...");
+  CHECK(show("phase=start", "1100000") == "RR.. RR..");
+  CHECK(show("phase=start", "1111100") == "RR.. RR..");
+  CHECK(show("phase=start", "1111110") == "RRY. RRY.");
+  CHECK(show("phase=start", "0000010") == "RRYG RRYG");
+  CHECK(show("false=1", "") == "RRRR RRRR");
+  CHECK(show("false=0\tflag=red", "") == "RRRR RRRR");
+  CHECK(show("flag=none\tlamps=5", "1000000") == "R.... R....");
+}
+
 static void demo() {
   static Feed feed;
   feedReset(feed, 0);
@@ -251,7 +308,6 @@ static void screens(const char *out) {
     if (rows) sendRows(feed, rows);
     send(feed, std::string("CMD_COMMIT:") + (rows ? "2" : "1"));
   };
-  screensBegin();
   start("phase=lobby\ttrack=Nürburgring Süd\trounds=10", 5);
   shoot(out, "01-lobby", feed, 0);
   start("phase=lobby\ttrack=Nordkurve", 12);
@@ -266,6 +322,13 @@ static void screens(const char *out) {
   shoot(out, "03-start", feed, 0);
   send(feed, "CMD_COUNTDOWN_SET:0000010");
   shoot(out, "04-go", feed, 0);
+  start("phase=start\trounds=5\tlamps=4", 0);
+  send(feed, "CMD_COUNTDOWN_SET:1100000");
+  shoot(out, "04b-chost-red", feed, 0);
+  send(feed, "CMD_COUNTDOWN_SET:1111110");
+  shoot(out, "04c-chost-yellow", feed, 0);
+  send(feed, "CMD_COUNTDOWN_SET:0000010");
+  shoot(out, "04d-chost-go", feed, 0);
   start("phase=start\tfalse=1\tleft=300000", 0);
   shoot(out, "05-false", feed, 0);
   start("phase=race\tround=3\trounds=10", 12);
@@ -387,6 +450,8 @@ int main(int count, char **arguments) {
   pictures();
   menuTiles();
   demo();
+  screensBegin();
+  lights();
   if (count > 1) screens(arguments[1]);
   printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
   return failures ? 1 : 0;

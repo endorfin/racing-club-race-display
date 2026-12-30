@@ -27,6 +27,8 @@ struct Race {
   int32_t wait;
   uint32_t waitAt;
   bool falseStart;
+  // 4 for the lights of a CHOST (red, red, yellow, green), otherwise five.
+  uint8_t lamps;
   char track[33];
   char best[13];
   char bestTrack[65];
