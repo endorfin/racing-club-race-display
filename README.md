@@ -6,10 +6,11 @@ Ein kleines Display für den [Carrera Hybrid Racing Club](https://carrera-hybrid
 
 ## Was du brauchst
 
-- einen ESP32 mit 2,8"-Display (240 × 320, ST7789 oder ILI9341) und 4 MB Speicher, zum Beispiel den ESP32-2432S028R
+- einen ESP32 mit 2,8"-Display (240 × 320, ST7789 oder ILI9341) und 4 MB Speicher, zum Beispiel den ESP32-2432S028R ([Amazon](https://www.amazon.de/dp/B0G1N16Q16))
 - ein USB-Kabel, das auch Daten überträgt
 - einen Computer mit Chrome oder Edge, nur zum Aufspielen
 - für eigene Leerlaufbilder eine SD-Karte, FAT32 formatiert
+- für das Gehäuse mit 18650-Shield das Battery Shield V3 mit Micro-USB ([Amazon](https://www.amazon.de/dp/B0BZ4FFWFR)) und eine 18650-Zelle
 
 Zum ersten Aufspielen öffnest du die [Flash-Seite](https://endorfin.github.io/racing-club-race-display/) in Chrome oder Edge. Danach bekommt das Display Updates über seine Seite im WLAN. Es sucht kurz nach dem Start und danach täglich nach einer neuen Version und zeigt sie unter dem Logo an. Ein Tipp darauf installiert sie.
 
