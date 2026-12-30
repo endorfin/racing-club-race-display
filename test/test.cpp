@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "../firmware/race-display/src/demo.h"
 #include "../firmware/race-display/src/image.h"
 #include "../firmware/race-display/src/race.h"
 #include "../firmware/race-display/src/screens.h"
@@ -231,6 +232,17 @@ static void shoot(const char *out, const char *name, const Feed &feed, uint32_t 
   }
 }
 
+static void demo() {
+  static Feed feed;
+  feedReset(feed, 0);
+  demoStart(0);
+  bool seen[6] = {};
+  Screen last = Screen::Flag;
+  for (uint32_t now = 0; demoRun(feed, now); now += 100) seen[(int)(last = feedScreen(feed, now))] = true;
+  for (Screen screen : {Screen::Table, Screen::Lights, Screen::Training, Screen::Place}) CHECK(seen[(int)screen]);
+  CHECK(last == Screen::Idle);
+}
+
 static void screens(const char *out) {
   static Feed feed;
   auto start = [&](std::string state, int rows) {
@@ -374,6 +386,7 @@ int main(int count, char **arguments) {
   place();
   pictures();
   menuTiles();
+  demo();
   if (count > 1) screens(arguments[1]);
   printf(failures ? "%d checks failed\n" : "all checks passed\n", failures);
   return failures ? 1 : 0;

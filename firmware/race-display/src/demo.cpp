@@ -27,7 +27,7 @@ static const Step STEPS[] = {
     {20000, "CMD_STATE:phase=ended", "CMD_ROWS:1\tJürgen\t1:26,4\tf"},
     {24000, "CMD_STATE:phase=training\tlap=8\ttime=8,402\tnote=+0,014\tplace=4", ""},
     {29000, "CMD_STATE:lap=9\ttime=8,388\tnote=Bestzeit\ttop=1\tplace=3\tplaceTrend=up", ""},
-    {34000, "CMD_STATE:phase=idle", ""},
+    {34000, "CMD_STATE:phase=idle", "CMD_SET_IDLE"},
 };
 #define END_MS 44000
 
