@@ -85,7 +85,7 @@ Antwortet das Display mit `MSG_COMMIT:RESEND`, ging ein Paket verloren: `CMD_CLE
 
 `training` gilt auch für ein Rennen, das man allein fährt.
 
-Reißt die Verbindung ab, bleibt der letzte Stand mit dem Hinweis „getrennt“ stehen, nach zehn Minuten folgt der Leerlauf.
+Reißt die Verbindung ab, bleibt der letzte Stand stehen und unten rechts erscheint ein rotes Bluetooth-Symbol, nach zehn Minuten folgt der Leerlauf.
 
 ### Gerät
 

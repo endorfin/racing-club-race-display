@@ -52,7 +52,7 @@ static int top;
 static int width;
 static int height;
 
-constexpr uint32_t WHITE = 0xFFFFFF, INK = 0x171717, TEXT = 0xE5E5E5, MUTED = 0xA1A1A1, LINE = 0x292929,
+constexpr uint32_t WHITE = 0xFFFFFF, BLACK = 0, INK = 0x171717, TEXT = 0xE5E5E5, MUTED = 0xA1A1A1, LINE = 0x292929,
                    OWN = 0x404040, PINK = 0xE12AFB, RED = 0xFB2C36, GREEN = 0x00C951, YELLOW = 0xFDC700,
                    BLUE = 0x2B7FFF, OFF = 0x202020, TILE = 0x2C2C2C;
 
@@ -61,6 +61,8 @@ constexpr uint32_t WHITE = 0xFFFFFF, INK = 0x171717, TEXT = 0xE5E5E5, MUTED = 0x
 #define ARROW_GAP 10
 #define ARROW_W 54
 #define ARROW_H 46
+#define UNLINKED_W 28
+#define UNLINKED_H 35
 
 #define LOAD(name) name.load(font_##name)
 
@@ -124,13 +126,23 @@ static void spaced(Font &font, const char *content, int y, int spacing, uint32_t
   }
 }
 
-static void header(const char *title, const char *info, bool linked) {
+static void header(const char *title, const char *info) {
   if (!visible(0, 30)) return;
-  uint32_t ink = linked ? WHITE : MUTED;
-  box(0, 29, width, 1, ink);
-  text(title18, title, 8, 15, ink);
+  box(0, 29, width, 1, WHITE);
+  text(title18, title, 8, 15, WHITE);
   int space = width - 24 - widthOf(title18, title);
-  fitted(info18, linked ? info : "getrennt", width - 8, 15, space, ink, lgfx::middle_right);
+  fitted(info18, info, width - 8, 15, space, WHITE, lgfx::middle_right);
+}
+
+// Bluetooth in red, on black in the corner so that it shows on a green screen as well.
+static void unlinkedIcon() {
+  static const int8_t points[][2] = {{-6, -6}, {6, 6}, {0, 12}, {0, -12}, {6, -6}, {-6, 6}};
+  int x = width - UNLINKED_W / 2, y = height - UNLINKED_H / 2 - top;
+  band->fillRoundRect(width - UNLINKED_W, height - UNLINKED_H - top, UNLINKED_W * 2, UNLINKED_H * 2, 8, BLACK);
+  for (int i = 0; i < 5; i++) {
+    const int8_t *a = points[i], *b = points[i + 1];
+    band->drawWideLine(x + a[0], y + a[1], x + b[0], y + b[1], 1.5f, RED);
+  }
 }
 
 static void clockText(char *into, size_t size, int32_t left) {
@@ -166,7 +178,7 @@ static void drawTable(const Race &race, uint32_t shown, const View &view) {
                       : race.phase == Phase::Ended ? "ERGEBNIS"
                       : portrait                   ? "AUFSTELLUNG"
                                                    : "STARTAUFSTELLUNG";
-  header(title, info, view.linked);
+  header(title, info);
   for (int line = 0; line < perPage; line++) {
     // The leader stays in the first line on every page.
     int i = line == 0 ? 0 : page * rest + line;
@@ -181,7 +193,7 @@ static void drawTable(const Race &race, uint32_t shown, const View &view) {
     bool first = !lobby && i == 0;
     if (first) box(4, y + 4, 30, 27, WHITE);
     text(pos20, position, 19, middle, first ? INK : WHITE, lgfx::middle_center);
-    int right = width - 8;
+    int right = width - (view.linked || line < rest ? 8 : UNLINKED_W);
     if (!lobby && row.gap[0]) {
       text(gap17, row.gap, right, middle, TEXT, lgfx::middle_right);
       right -= widthOf(gap17, row.gap) + 8;
@@ -211,11 +223,11 @@ static void drawLights(const Feed &feed, const View &view) {
   char info[16];
   lengthInfo(info, sizeof info, feed.live);
   if (feed.live.falseStart) {
-    header("FRÜHSTART", info, view.linked);
+    header("FRÜHSTART", info);
     return lamps(5, RED);
   }
   bool green = lights.on && lights.green && lights.red == 0;
-  header(green ? "LOS!" : "START", info, view.linked);
+  header(green ? "LOS!" : "START", info);
   if (!lights.on || (!lights.red && !lights.green && !lights.blue)) {
     lamps(0, OFF);
     return drawWait(feed.live, view.now);
@@ -227,7 +239,7 @@ static void drawLights(const Feed &feed, const View &view) {
 
 static void drawFlag(const Race &race, const View &view) {
   bool yellow = race.flag == Flag::Yellow;
-  header(yellow ? "GELBE FLAGGE" : "ROTE FLAGGE", "", view.linked);
+  header(yellow ? "GELBE FLAGGE" : "ROTE FLAGGE", "");
   bool lit = view.now / 500 % 2 == 0;
   lamps(lit ? 5 : 0, yellow ? YELLOW : RED);
 }
@@ -254,7 +266,6 @@ static void drawTraining(const Race &race, const View &view) {
   bool wide = strlen(time) > (portrait ? 5 : 6);
   spaced(portrait ? (wide ? time50 : time72) : (wide ? time72 : time92), time, middle - 6, wide ? -6 : -4, ink);
   text(time34, race.lapNote, width / 2, middle + (portrait ? 62 : 72), ink, lgfx::middle_center);
-  if (!view.linked) text(label15, "getrennt", width / 2, height - 14, ink, lgfx::middle_center);
 }
 
 // Four bits per pixel, white on black, straight out of the flash.
@@ -276,7 +287,7 @@ static void placeDigits(const char *digits, int x, int y) {
   }
 }
 
-static void drawPlace(const Race &race, const View &view) {
+static void drawPlace(const Race &race) {
   int middle = height / 2, center = middle + 14;
   const char *label = race.placeFinal ? "Im Ziel auf Platz" : "Platz";
   text(label22, label, width / 2, middle - 66, TEXT, lgfx::middle_center);
@@ -292,7 +303,6 @@ static void drawPlace(const Race &race, const View &view) {
     band->fillTriangle(left, y + half, left + ARROW_W, y + half, left + ARROW_W / 2, y - half,
                        race.placeTrend > 0 ? GREEN : RED);
   }
-  if (!view.linked) text(label15, "getrennt", width / 2, height - 14, TEXT, lgfx::middle_center);
 }
 
 int captionHeight(const Race &race, const View &view) {
@@ -406,16 +416,22 @@ void screensDraw(lgfx::LGFX_Sprite &into, int from, const Feed &feed, const View
   if (view.menu) return drawMenu(*view.menu);
   switch (feedScreen(feed, view.now)) {
     case Screen::Table:
-      return drawTable(feed.live, view.now - feed.phaseSince, view);
+      drawTable(feed.live, view.now - feed.phaseSince, view);
+      break;
     case Screen::Lights:
-      return drawLights(feed, view);
+      drawLights(feed, view);
+      break;
     case Screen::Flag:
-      return drawFlag(feed.live, view);
+      drawFlag(feed.live, view);
+      break;
     case Screen::Training:
-      return drawTraining(feed.live, view);
+      drawTraining(feed.live, view);
+      break;
     case Screen::Place:
-      return drawPlace(feed.live, view);
+      drawPlace(feed.live);
+      break;
     default:
       return drawIdle(feed.live, view);
   }
+  if (!view.linked) unlinkedIcon();
 }
