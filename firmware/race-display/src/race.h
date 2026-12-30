@@ -35,8 +35,8 @@ struct Race {
   char lapNote[17];
   bool lapBest;
   uint16_t place;
-  char placeTime[13];
-  char placeNote[41];
+  // 1 after a place gained with this lap, -1 after one lost.
+  int8_t placeTrend;
   bool placeFinal;
   uint8_t rowCount;
   Row rows[ROWS_MAX];

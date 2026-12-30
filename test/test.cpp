@@ -140,11 +140,10 @@ static void place() {
     send(feed, std::string("CMD_STATE:") + state, now);
     CHECK(send(feed, "CMD_COMMIT:1", now) == "MSG_COMMIT:OK");
   };
-  commit("phase=training\tlap=5\ttime=8,402\tplace=4\tplaceTime=0,342\tplaceNote=hinter Ayşe", 10000);
+  commit("phase=training\tlap=5\ttime=8,402\tplace=4", 10000);
   CHECK(feedScreen(feed, 10000) == Screen::Training && feedScreen(feed, 11999) == Screen::Training);
   CHECK(feedScreen(feed, 12000) == Screen::Place && feedScreen(feed, 90000) == Screen::Place);
-  CHECK(feed.live.place == 4 && !feed.live.placeFinal);
-  CHECK(std::string(feed.live.placeTime) == "0,342" && std::string(feed.live.placeNote) == "hinter Ayşe");
+  CHECK(feed.live.place == 4 && !feed.live.placeFinal && feed.live.placeTrend == 0);
 
   commit("best=8,388", 20000);
   CHECK(feedScreen(feed, 20000) == Screen::Place);
@@ -153,10 +152,13 @@ static void place() {
   commit("flag=none", 21000);
   CHECK(feedScreen(feed, 21000) == Screen::Place);
 
-  commit("lap=6\ttime=1:25,0\tplace=3\tplaceTime=1:25,0\tplaceNote=\tplaceFinal=1", 22000);
+  commit("lap=6\ttime=1:25,0\tplace=3\tplaceTrend=up\tplaceFinal=1", 22000);
+  CHECK(feed.live.placeTrend == 1);
   CHECK(feedScreen(feed, 22000) == Screen::Training && feedScreen(feed, 24000) == Screen::Place && feed.live.placeFinal);
-  commit("time=1:30,0\tplace=4\tplaceTime=1:30,0", 30000);
-  CHECK(feedScreen(feed, 30000) == Screen::Place && feed.live.place == 4);
+  commit("time=1:30,0\tplace=5\tplaceTrend=down", 30000);
+  CHECK(feedScreen(feed, 30000) == Screen::Place && feed.live.place == 5 && feed.live.placeTrend == -1);
+  commit("time=1:28,0\tplace=4\tplaceTrend=", 31000);
+  CHECK(feedScreen(feed, 31000) == Screen::Place && feed.live.placeTrend == 0);
 
   // The whole state once more, as after a lost packet, is no new lap.
   send(feed, "CMD_CLEAR", 40000);
@@ -273,16 +275,16 @@ static void screens(const char *out) {
   shoot(out, "13b-run-rounds", feed, 0);
   start("phase=training\tlap=12\trounds=0\tleft=252000\tclock=hold\ttime=8,402\tnote=+0,014", 0);
   shoot(out, "13c-run-time", feed, 0);
-  start("phase=training\tlap=5\ttime=8,402\tplace=4\tplaceTime=0,342\tplaceNote=hinter Ayşe", 0);
+  start("phase=training\tlap=5\ttime=8,402\tplace=4", 0);
   shoot(out, "13d-place", feed, 2000);
-  shoot(out, "13e-place-lost", feed, 2000, false);
-  start("phase=training\tlap=5\ttime=8,402\tplace=1\tplaceTime=0,214\tplaceNote=vor Mika", 0);
-  shoot(out, "13f-place-first", feed, 2000);
-  start("phase=training\tlap=5\ttime=8,402\tplace=12\tplaceTime=\tplaceNote=hinter Kurvenkönig mit langem Namen", 0);
-  shoot(out, "13g-place-no-gap", feed, 2000);
-  start("phase=training\tlap=5\ttime=8,402\tplace=128\tplaceTime=1:02,005\tplaceNote=hinter Tom", 0);
+  shoot(out, "13e-place-disconnected", feed, 2000, false);
+  start("phase=training\tlap=5\ttime=8,402\tplace=1\tplaceTrend=up", 0);
+  shoot(out, "13f-place-gained", feed, 2000);
+  start("phase=training\tlap=5\ttime=8,402\tplace=12\tplaceTrend=down", 0);
+  shoot(out, "13g-place-lost-two-digits", feed, 2000);
+  start("phase=training\tlap=5\ttime=8,402\tplace=128\tplaceTrend=down", 0);
   shoot(out, "13h-place-far", feed, 2000);
-  start("phase=training\tlap=10\ttime=1:25,0\tplace=2\tplaceTime=1:25,0\tplaceFinal=1", 0);
+  start("phase=training\tlap=10\ttime=1:25,0\tplace=2\tplaceTrend=up\tplaceFinal=1", 0);
   shoot(out, "13i-place-final", feed, 2000);
   feedReset(feed, 0);
   start("phase=training", 0);

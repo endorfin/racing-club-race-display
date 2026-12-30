@@ -25,8 +25,8 @@ static const Step STEPS[] = {
     {13000, "CMD_STATE:phase=race\tround=1", "CMD_COUNTDOWN_SET:0000010"},
     {17000, "CMD_STATE:round=2", "CMD_ROWS:1\tJürgen\tLeader\tf\x1e" "2\tMika\t+0,311\t"},
     {20000, "CMD_STATE:phase=ended", "CMD_ROWS:1\tJürgen\t1:26,4\tf"},
-    {24000, "CMD_STATE:phase=training\tlap=8\ttime=8,402\tnote=+0,014\tplace=4\tplaceTime=0,342\tplaceNote=hinter Ayşe", ""},
-    {29000, "CMD_STATE:lap=9\ttime=8,388\tnote=Bestzeit\ttop=1\tplace=3\tplaceTime=0,614\tplaceNote=hinter Jürgen", ""},
+    {24000, "CMD_STATE:phase=training\tlap=8\ttime=8,402\tnote=+0,014\tplace=4", ""},
+    {29000, "CMD_STATE:lap=9\ttime=8,388\tnote=Bestzeit\ttop=1\tplace=3\tplaceTrend=up", ""},
     {34000, "CMD_STATE:phase=idle", ""},
 };
 #define END_MS 44000

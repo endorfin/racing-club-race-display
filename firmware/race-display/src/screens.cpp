@@ -58,6 +58,9 @@ constexpr uint32_t WHITE = 0xFFFFFF, INK = 0x171717, TEXT = 0xE5E5E5, MUTED = 0x
 
 #define TILE_GAP 6
 #define MENU_FOOT 24
+#define ARROW_GAP 10
+#define ARROW_W 54
+#define ARROW_H 46
 
 #define LOAD(name) name.load(font_##name)
 
@@ -274,18 +277,22 @@ static void placeDigits(const char *digits, int x, int y) {
 }
 
 static void drawPlace(const Race &race, const View &view) {
-  bool portrait = height > width;
-  int middle = height / 2, below = middle + (portrait ? 72 : 60), center = middle - (portrait ? 26 : 18);
+  int middle = height / 2, center = middle + 14;
   const char *label = race.placeFinal ? "Im Ziel auf Platz" : "Platz";
-  text(label22, label, width / 2, middle - (portrait ? 104 : 90), TEXT, lgfx::middle_center);
+  text(label22, label, width / 2, middle - 66, TEXT, lgfx::middle_center);
   char number[6];
   snprintf(number, sizeof number, "%u", race.place);
-  if (strlen(number) > 2) text(time92, number, width / 2, center, WHITE, lgfx::middle_center);
-  else placeDigits(number, (width - (int)strlen(number) * PLACE_W) / 2, center);
-  const char *note = view.linked ? race.placeNote : "getrennt";
-  bool twoLines = race.placeTime[0] && note[0];
-  text(time34, race.placeTime, width / 2, twoLines ? below : below + 8, TEXT, lgfx::middle_center);
-  fitted(name20, note, width / 2, twoLines ? below + 32 : below + 8, width - 16, TEXT, lgfx::middle_center, "...");
+  bool small = strlen(number) > 2;
+  int wide = small ? widthOf(time92, number) : strlen(number) * PLACE_W;
+  int x = (width - wide - (race.placeTrend ? ARROW_GAP + ARROW_W : 0)) / 2;
+  if (small) text(time92, number, x, center, WHITE);
+  else placeDigits(number, x, center);
+  if (race.placeTrend) {
+    int left = x + wide + ARROW_GAP, y = center - top, half = race.placeTrend * ARROW_H / 2;
+    band->fillTriangle(left, y + half, left + ARROW_W, y + half, left + ARROW_W / 2, y - half,
+                       race.placeTrend > 0 ? GREEN : RED);
+  }
+  if (!view.linked) text(label15, "getrennt", width / 2, height - 14, TEXT, lgfx::middle_center);
 }
 
 int captionHeight(const Race &race, const View &view) {

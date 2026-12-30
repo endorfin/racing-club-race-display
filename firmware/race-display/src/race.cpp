@@ -100,8 +100,7 @@ static void setField(Race &race, const char *key, const char *value, uint32_t no
   else if (is(key, "note")) copyText(race.lapNote, sizeof race.lapNote, value);
   else if (is(key, "top")) race.lapBest = is(value, "1");
   else if (is(key, "place")) race.place = number(value, 9999);
-  else if (is(key, "placeTime")) copyText(race.placeTime, sizeof race.placeTime, value);
-  else if (is(key, "placeNote")) copyText(race.placeNote, sizeof race.placeNote, value);
+  else if (is(key, "placeTrend")) race.placeTrend = is(value, "up") ? 1 : is(value, "down") ? -1 : 0;
   else if (is(key, "placeFinal")) race.placeFinal = is(value, "1");
   else if (is(key, "rows")) race.rowCount = number(value, ROWS_MAX);
 }

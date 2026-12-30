@@ -80,8 +80,8 @@ Antwortet das Display mit `MSG_COMMIT:RESEND`, ging ein Paket verloren: `CMD_CLE
 | `lap`, `time`, `note`   | `training`: Rundennummer, Zeit, Zeile darunter                      |
 | `top`                   | `training`: `1` = Bestzeit, grüner Grund                            |
 | `place`                 | `training`: eigener Platz, erscheint 2 s nach jeder neuen `lap`; `0` = keiner, die Runde bleibt stehen |
-| `placeTime`, `placeNote` | Abstand und Zeile darunter, zum Beispiel `hinter Mika`              |
-| `placeFinal`            | `1` = im Ziel, `placeTime` ist dann die Gesamtzeit                  |
+| `placeTrend`            | `up` oder `down`: Plätze gewonnen oder verloren, grünes oder rotes Dreieck; leer = keins |
+| `placeFinal`            | `1` = im Ziel                                                       |
 
 `training` gilt auch für ein Rennen, das man allein fährt.
 
