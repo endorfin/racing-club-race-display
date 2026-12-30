@@ -120,7 +120,8 @@ static bool setInterval(const char *value) {
 }
 
 static void answerMemory() {
-  printf("MSG_MEMORY:free=%u,min=%u,block=%u\r\n", ESP.getFreeHeap(), ESP.getMinFreeHeap(), ESP.getMaxAllocHeap());
+  printf("MSG_MEMORY:free=%u,min=%u,block=%u,stack=%u\r\n", ESP.getFreeHeap(), ESP.getMinFreeHeap(),
+         ESP.getMaxAllocHeap(), uxTaskGetStackHighWaterMark(nullptr));
 }
 
 static const char *after(const char *line, const char *command) {

@@ -22,6 +22,8 @@ ASCII = list(range(0x21, 0x7F))
 # LovyanGFX searches the glyphs, so they must be sorted.
 only = lambda text: sorted({ord(c) for c in text if c != ' '})
 DIGITS = only('0123456789,:+-.')
+# LovyanGFX unpacks a whole glyph onto the stack, and the main loop of the board has 8 KB for everything.
+GLYPH_MAX = 4096
 tmp = tempfile.mkdtemp()
 
 
@@ -36,6 +38,11 @@ def chivo(weight):
 def inter(weight, italic=False):
     name = 'Inter-Italic-VariableFont_opsz,wght.ttf' if italic else 'Inter-VariableFont_opsz,wght.ttf'
     return os.path.join(LIB, name), weight
+
+
+def pack(values):
+    levels = [round(v / 17) for v in values] + [0] * (len(values) % 2)
+    return bytes(levels[i] << 4 | levels[i + 1] for i in range(0, len(levels), 2))
 
 
 def vlw(source, size, chars):
@@ -53,12 +60,23 @@ def vlw(source, size, chars):
             continue
         mask, (ox, oy) = font.getmask2(chr(c), mode='L', anchor='ls')
         w, h = mask.size
+        if w * h > GLYPH_MAX:
+            raise SystemExit(f'{chr(c)!r} at {size} px takes {w * h} bytes of the stack, see digits()')
         head += struct.pack('>7i', c, h, w, round(font.getlength(chr(c))), -oy, ox, 0)
         bits += bytes(mask)
         count += 1
-    levels = [round(v / 17) for v in bits] + [0] * (len(bits) % 2)
-    packed = bytes(levels[i] << 4 | levels[i + 1] for i in range(0, len(levels), 2))
-    return struct.pack('>6i', count, 11, size, 0, ascent, descent) + head + packed
+    return struct.pack('>6i', count, 11, size, 0, ascent, descent) + head + pack(bits)
+
+
+def digits(source, size):
+    """0 to 9 in cells of one size, for the firmware to draw without the library."""
+    font = ImageFont.truetype(source[0], size)
+    glyphs = [font.getmask2(c, mode='L', anchor='ls') for c in '0123456789']
+    w = glyphs[0][0].size[0]
+    assert w % 2 == 0 and all(mask.size[0] == w and ox == 0 for mask, (ox, _) in glyphs)
+    top = min(oy for _, (_, oy) in glyphs)
+    h = max(mask.size[1] + oy for mask, (_, oy) in glyphs) - top
+    return w, h, b''.join(pack((bytes(w * (oy - top)) + bytes(mask)).ljust(w * h, b'\0')) for mask, (_, oy) in glyphs)
 
 
 def array(name, data):
@@ -83,7 +101,6 @@ def fonts():
         'time60': (bold, 60, DIGITS),
         'time72': (bold, 72, DIGITS),
         'time92': (bold, 92, DIGITS),
-        'place130': (bold, 130, only('0123456789')),
     }
     total = 0
     with open(os.path.join(OUT, 'fonts.h'), 'w') as f:
@@ -92,6 +109,10 @@ def fonts():
             data = vlw(source, size, chars)
             f.write(array('font_' + name, data))
             total += len(data)
+        w, h, data = digits(bold, 130)
+        f.write(f'#define PLACE_W {w}\n#define PLACE_H {h}\n')
+        f.write(array('digits_place', data))
+        total += len(data)
     print('fonts', total)
 
 
@@ -103,8 +124,7 @@ def logo():
             subprocess.run(['rsvg-convert', '-w', str(width * 4), os.path.join(WEB, 'logo.svg'), '-o', png], check=True)
             alpha = Image.open(png).convert('RGBA').getchannel('A')
             alpha = alpha.resize((width, round(width * alpha.height / alpha.width)), Image.Resampling.LANCZOS)
-            levels = [round(v / 17) for v in alpha.tobytes()]
-            packed = [levels[i] << 4 | levels[i + 1] for i in range(0, len(levels), 2)]
+            packed = pack(alpha.tobytes())
             f.write(f'#define LOGO_{name.upper()}_W {width}\n#define LOGO_{name.upper()}_H {alpha.height}\n')
             f.write(array('logo_' + name, packed))
             print('logo', name, alpha.size, len(packed))

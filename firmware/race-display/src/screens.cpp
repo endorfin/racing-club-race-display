@@ -46,7 +46,7 @@ struct Font {
   }
 };
 
-static Font title18, info18, pos20, name20, gap17, label22, label15, time34, time50, time60, time72, time92, place130;
+static Font title18, info18, pos20, name20, gap17, label22, label15, time34, time50, time60, time72, time92;
 static lgfx::LGFX_Sprite *band;
 static int top;
 static int width;
@@ -74,7 +74,6 @@ void screensBegin() {
   LOAD(time60);
   LOAD(time72);
   LOAD(time92);
-  LOAD(place130);
 }
 
 static bool visible(int y, int h) { return y < top + BAND && y + h > top; }
@@ -255,15 +254,34 @@ static void drawTraining(const Race &race, const View &view) {
   if (!view.linked) text(label15, "getrennt", width / 2, height - 14, ink, lgfx::middle_center);
 }
 
+// Four bits per pixel, white on black, straight out of the flash.
+static void bitmap(lgfx::LGFX_Sprite &into, int from, const uint8_t *bits, int x, int y, int w, int h) {
+  for (int row = 0; row < h; row++) {
+    if (y + row < from || y + row >= from + BAND) continue;
+    const uint8_t *line = bits + row * ((w + 1) / 2);
+    for (int column = 0; column < w; column++) {
+      int level = column & 1 ? line[column / 2] & 15 : line[column / 2] >> 4;
+      if (level) into.drawPixel(x + column, y + row - from, lgfx::color888(level * 17, level * 17, level * 17));
+    }
+  }
+}
+
+// Not as a font: the library unpacks a whole glyph onto the stack, and one of these digits overflows it.
+static void placeDigits(const char *digits, int x, int y) {
+  for (const char *c = digits; *c; c++, x += PLACE_W) {
+    bitmap(*band, top, digits_place + (*c - '0') * PLACE_W * PLACE_H / 2, x, y - PLACE_H / 2, PLACE_W, PLACE_H);
+  }
+}
+
 static void drawPlace(const Race &race, const View &view) {
   bool portrait = height > width;
-  int middle = height / 2, below = middle + (portrait ? 72 : 60);
+  int middle = height / 2, below = middle + (portrait ? 72 : 60), center = middle - (portrait ? 26 : 18);
   const char *label = race.placeFinal ? "Im Ziel auf Platz" : "Platz";
   text(label22, label, width / 2, middle - (portrait ? 104 : 90), TEXT, lgfx::middle_center);
   char number[6];
   snprintf(number, sizeof number, "%u", race.place);
-  Font &font = strlen(number) > 2 ? time92 : place130;
-  text(font, number, width / 2, middle - (portrait ? 26 : 18), WHITE, lgfx::middle_center);
+  if (strlen(number) > 2) text(time92, number, width / 2, center, WHITE, lgfx::middle_center);
+  else placeDigits(number, (width - (int)strlen(number) * PLACE_W) / 2, center);
   const char *note = view.linked ? race.placeNote : "getrennt";
   bool twoLines = race.placeTime[0] && note[0];
   text(time34, race.placeTime, width / 2, twoLines ? below : below + 8, TEXT, lgfx::middle_center);
@@ -279,15 +297,7 @@ void screensLogo(lgfx::LGFX_Sprite &into, int from, const View &view, int areaTo
   bool portrait = view.height > view.width;
   const uint8_t *bits = portrait ? logo_portrait : logo_landscape;
   int w = portrait ? LOGO_PORTRAIT_W : LOGO_LANDSCAPE_W, h = portrait ? LOGO_PORTRAIT_H : LOGO_LANDSCAPE_H;
-  int x = (view.width - w) / 2, y = areaTop + (areaHeight - h) / 2;
-  for (int row = 0; row < h; row++) {
-    if (y + row < from || y + row >= from + BAND) continue;
-    const uint8_t *line = bits + row * ((w + 1) / 2);
-    for (int column = 0; column < w; column++) {
-      int level = column & 1 ? line[column / 2] & 15 : line[column / 2] >> 4;
-      if (level) into.drawPixel(x + column, y + row - from, lgfx::color888(level * 17, level * 17, level * 17));
-    }
-  }
+  bitmap(into, from, bits, (view.width - w) / 2, areaTop + (areaHeight - h) / 2, w, h);
 }
 
 static void trackName(const char *name, int x, int y, int space, lgfx::textdatum_t datum) {

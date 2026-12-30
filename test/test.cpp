@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <pthread.h>
 #include <stdio.h>
 #include <string.h>
 #include <string>
@@ -17,6 +18,9 @@ static int failures = 0;
     printf("FAILED line %d: %s\n", __LINE__, #what);    \
     failures++;                                         \
   }
+
+// The main loop of the board has 8 KB of stack, and drawing a screen starts 1 KB down.
+#define STACK_MAX 6000
 
 static std::string send(Feed &feed, std::string line, uint32_t now = 0) {
   std::vector<char> buffer(line.begin(), line.end());
@@ -167,6 +171,35 @@ static void place() {
   CHECK(feedScreen(feed, 90000) == Screen::Idle);
 }
 
+struct Part {
+  lgfx::LGFX_Sprite &band;
+  int top;
+  const Feed &feed;
+  const View &view;
+};
+
+// Draws on a stack of its own and returns how much of it that took.
+static size_t stackOf(Part part) {
+  const size_t size = 1 << 18;
+  uint8_t *stack = (uint8_t *)aligned_alloc(1 << 14, size);
+  memset(stack, 0xA5, size);
+  pthread_attr_t attributes;
+  pthread_attr_init(&attributes);
+  pthread_attr_setstack(&attributes, stack, size);
+  auto draw = [](void *from) -> void * {
+    Part &part = *(Part *)from;
+    screensDraw(part.band, part.top, part.feed, part.view);
+    return nullptr;
+  };
+  pthread_t thread;
+  pthread_create(&thread, &attributes, draw, &part);
+  pthread_join(thread, nullptr);
+  size_t untouched = 0;
+  while (stack[untouched] == 0xA5) untouched++;
+  free(stack);
+  return size - untouched;
+}
+
 static void shoot(const char *out, const char *name, const Feed &feed, uint32_t now, bool linked = true, int update = -1,
                   bool best = true, bool picture = false,
                   const char *offer = "", bool missed = false, const Menu *menu = nullptr, bool start = false) {
@@ -179,8 +212,9 @@ static void shoot(const char *out, const char *name, const Feed &feed, uint32_t 
     snprintf(path, sizeof path, "%s/%s-%s.ppm", out, portrait ? "p" : "l", name);
     FILE *file = fopen(path, "wb");
     fprintf(file, "P6 %d %d 255\n", view.width, view.height);
+    size_t deepest = 0;
     for (int top = 0; top < view.height; top += BAND) {
-      screensDraw(band, top, feed, view);
+      deepest = std::max(deepest, stackOf({band, top, feed, view}));
       for (int y = 0; y < BAND; y++) {
         for (int x = 0; x < view.width; x++) {
           lgfx::rgb565_t pixel(band.readPixel(x, y));
@@ -190,6 +224,8 @@ static void shoot(const char *out, const char *name, const Feed &feed, uint32_t 
       }
     }
     fclose(file);
+    if (deepest > STACK_MAX) printf("%s takes %zu bytes of the stack\n", name, deepest);
+    CHECK(deepest <= STACK_MAX);
   }
 }
 
